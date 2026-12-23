@@ -3,17 +3,9 @@ import {translate} from '@docusaurus/Translate';
 import {parse} from './gatewayParser';
 import styles from './styles.module.css';
 
-type ParsedValue = null | string | number | boolean | {[key: string]: ParsedValue};
-
-// Use object notation rather than JSON.stringify for numbers: it would turn Infinity into null.
-function formatValue(value: ParsedValue, depth = 0): string {
-  if (typeof value === 'number') return Object.is(value, -0) ? '-0' : String(value);
-  if (value === null || typeof value !== 'object') return JSON.stringify(value);
-  const indent = '  '.repeat(depth);
-  const entries = Object.entries(value).map(([key, item]) =>
-    `${indent}  ${JSON.stringify(key)}: ${formatValue(item, depth + 1)}`,
-  );
-  return entries.length ? `{\n${entries.join(',\n')}\n${indent}}` : '{}';
+function formatValue(value: string | number | boolean | null): string {
+  if (Object.is(value, -0)) return '-0';
+  return typeof value === 'number' ? String(value) : JSON.stringify(value);
 }
 
 export default function CommandPlayground(): JSX.Element {
@@ -47,6 +39,11 @@ export default function CommandPlayground(): JSX.Element {
   const [command, setCommand] = useState(examples[0].command);
   const example = examples.find((item) => item.command === command);
   const result = command.trim() ? parse(command) : null;
+  const parsed = result?.isError === false ? result.result : null;
+  const namedArgs = Object.entries(parsed?.namedArgs ?? {});
+  const hasNonFiniteNumber = namedArgs.some(([, value]) =>
+    typeof value === 'number' && !Number.isFinite(value),
+  );
   // Arcsecond reports the offset in UTF-8 bytes, not in JavaScript code units.
   const remaining = result?.isError === false
     ? new TextDecoder().decode(new TextEncoder().encode(command).subarray(result.index))
@@ -86,36 +83,76 @@ export default function CommandPlayground(): JSX.Element {
           {example?.explanation ?? translate({id: 'commandPlayground.custom', message: 'Edite à vontade: o resultado muda enquanto você digita.'})}
         </p>
       </fieldset>
-      <div className={styles.columns}>
-        <div>
-          <label className={styles.label} htmlFor="command-playground-input">
-            {translate({id: 'commandPlayground.input', message: 'Comando'})}
-          </label>
-          <textarea
-            className={styles.editor}
-            id="command-playground-input"
-            aria-describedby="command-playground-hint"
-            autoCapitalize="off"
-            autoComplete="off"
-            spellCheck={false}
-            maxLength={512}
-            rows={3}
-            value={command}
-            onChange={(event) => setCommand(event.currentTarget.value)}
-          />
-          <small id="command-playground-hint">
-            {translate({id: 'commandPlayground.hint', message: 'O texto fica nesta página: nada é enviado ou executado.'})}
-          </small>
-        </div>
-        <div role="region" aria-labelledby="command-playground-result" className={styles.result}>
-          <p id="command-playground-result" className={styles.label}>
-            {translate({id: 'commandPlayground.result', message: 'Resultado do parsing'})}
-          </p>
-          <p className={styles.status} role="status">
-            {status}{remaining.trim() ? <> <code>{remaining}</code></> : null}
-          </p>
-          {result?.isError === false && <pre><code>{formatValue(result.result)}</code></pre>}
-        </div>
+      <label className={styles.label} htmlFor="command-playground-input">
+        {translate({id: 'commandPlayground.input', message: 'Comando'})}
+      </label>
+      <input
+        type="text"
+        className={styles.editor}
+        id="command-playground-input"
+        aria-describedby="command-playground-hint"
+        autoCapitalize="off"
+        autoComplete="off"
+        spellCheck={false}
+        maxLength={512}
+        value={command}
+        onChange={(event) => setCommand(event.currentTarget.value)}
+      />
+      <small id="command-playground-hint">
+        {translate({id: 'commandPlayground.hint', message: 'O texto fica nesta página: nada é enviado ou executado.'})}
+      </small>
+      <div role="region" aria-label={translate({id: 'commandPlayground.result', message: 'Resultado do parsing'})} className={styles.result}>
+        <p className={styles.status} role="status">
+          {status}{remaining.trim() ? <> <code>{remaining}</code></> : null}
+        </p>
+        {parsed && (
+          <div className={styles.columns}>
+            <div className={styles.json}>
+              <p className={styles.label}>JSON</p>
+              <pre><code>{JSON.stringify(parsed, null, 2)}</code></pre>
+              {hasNonFiniteNumber && (
+                <small>{translate({id: 'commandPlayground.nonFinite', message: 'JSON não aceita valores infinitos, que aparecem como null. Veja o valor interpretado na tabela.'})}</small>
+              )}
+            </div>
+            <table className={styles.details}>
+              <caption>{translate({id: 'commandPlayground.details', message: 'Partes do comando'})}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{translate({id: 'commandPlayground.field', message: 'Campo'})}</th>
+                  <th scope="col">{translate({id: 'commandPlayground.value', message: 'Valor'})}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">{translate({id: 'commandPlayground.module', message: 'Módulo'})}</th>
+                  <td><code>{formatValue(parsed.module)}</code></td>
+                </tr>
+                <tr>
+                  <th scope="row">{translate({id: 'commandPlayground.method', message: 'Método'})}</th>
+                  <td><code>{formatValue(parsed.method)}</code></td>
+                </tr>
+                <tr>
+                  <th scope="row">{translate({id: 'commandPlayground.immediateArg', message: 'Texto livre'})}</th>
+                  <td><code>{formatValue(parsed.immediateArg)}</code></td>
+                </tr>
+                <tr>
+                  <th scope="row">{translate({id: 'commandPlayground.namedArgs', message: 'Opções'})}</th>
+                  <td>{namedArgs.length ? (
+                    <ul>
+                      {namedArgs.map(([name, value]) => (
+                        <li key={name}><code>{name}</code>: <code>{formatValue(value)}</code></li>
+                      ))}
+                    </ul>
+                  ) : <code>null</code>}</td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>query</code></th>
+                  <td><code>{formatValue(parsed.query)}</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </section>
   );

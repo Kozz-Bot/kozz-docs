@@ -39,8 +39,9 @@
 
 .columns {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   gap: 1rem;
+  align-items: start;
 }
 
 .editor {
@@ -55,7 +56,6 @@
   border-radius: var(--ifm-global-radius);
   font: inherit;
   font-family: var(--ifm-font-family-monospace);
-  resize: vertical;
 }
 
 .buttons button:focus-visible,
@@ -64,14 +64,53 @@
   outline-offset: 2px;
 }
 
+.result {
+  margin-top: 1rem;
+}
+
 .status {
   margin: 0 0 0.5rem;
   overflow-wrap: anywhere;
 }
 
-.result pre {
+.json {
+  min-width: 0;
+}
+
+.json pre {
   margin: 0;
   border: 1px solid var(--ifm-color-emphasis-300);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.details {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+  margin: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.details caption {
+  margin-bottom: 0.5rem;
+  text-align: left;
+  font-weight: var(--ifm-font-weight-bold);
+}
+
+.details th,
+.details td {
+  padding: 0.4rem 0.5rem;
+  vertical-align: top;
+}
+
+.details th:first-child {
+  width: 36%;
+}
+
+.details ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }

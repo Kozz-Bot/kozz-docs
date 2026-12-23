@@ -33,5 +33,13 @@
   "commandPlayground.parsed": { "message": "Command parsed." },
   "commandPlayground.input": { "message": "Command" },
   "commandPlayground.hint": { "message": "Your text stays on this page: nothing is sent or run." },
-  "commandPlayground.result": { "message": "Parsing result" }
+  "commandPlayground.result": { "message": "Parsing result" },
+  "commandPlayground.nonFinite": { "message": "JSON does not support infinite values, so they appear as null. See the parsed value in the table." },
+  "commandPlayground.details": { "message": "Command breakdown" },
+  "commandPlayground.field": { "message": "Field" },
+  "commandPlayground.value": { "message": "Value" },
+  "commandPlayground.module": { "message": "Module" },
+  "commandPlayground.method": { "message": "Method" },
+  "commandPlayground.immediateArg": { "message": "Free text" },
+  "commandPlayground.namedArgs": { "message": "Options" }
 }
