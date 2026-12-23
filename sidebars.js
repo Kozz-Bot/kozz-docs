@@ -44,7 +44,7 @@ const sidebars = {
       ],
     },
   ],
-  connectSidebar: ['connect/index', 'connect/module-maker', 'connect/automate'],
+  connectSidebar: ['connect/index', 'connect/automate'],
 };
 
 module.exports = sidebars;
