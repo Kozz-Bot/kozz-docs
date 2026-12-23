@@ -4,100 +4,50 @@ sidebar_position: 3
 
 # Message Proxy
 
-You can tell the gateway that you want to listen to every single message that a given boundary receives. This can be further filtered by chat-id or any chat at all. Check the example below
+A proxy observes incoming boundary messages, including messages that are not
+commands. Use it in self-hosting; a Connect module token cannot subscribe to chats.
 
-Let's create a simple message proxy that listens to all the messages from a given boundary:
+```js
+const { createModule } = require('../kozz-module-maker');
 
-```typescript
-const myModule = createModule({
-  name: "any-name-it-doesnt-really-matter",
-  address: "http://127.0.0.1:4521",
+const chatId = process.env.KOZZ_TEST_CHAT_ID?.trim();
+if (!chatId || chatId === '*') throw new Error('Set KOZZ_TEST_CHAT_ID to one test chat ID.');
+
+const app = createModule({
+  name: 'test-observer',
+  address: process.env.GATEWAY_URL || 'ws://127.0.0.1:4521',
+  namespace: 'local',
   proxy: {
-    onMessage: (requester) => {
-      const { message } = requester.rawCommand;
-      console.log(
-        `[${message.groupName || "private-chat"}] - ${
-          message.contact.publicName
-        }(${message.contact.id})\n\t"${message.body}"`
-      );
+    source: { boundary: 'kozz-zapo', chats: [chatId] },
+    onMessage: ({ message }) => {
+      if (!message.fromHostAccount) console.log('Test message:', message.messageType);
     },
-    source: `${boundaryName}/*`,
   },
 });
 ```
 
-You shall start to see every message from your boundary showing up on the console.
+Run the example next to `ping.cjs` from the [self-hosting guide](../../self-hosting/setup.mdx).
+Set `KOZZ_TEST_CHAT_ID` to the test conversation's actual `message.chatId`, not
+`message.to` or the chat name. Send a message there from another account: the
+terminal shows only the message type. Other chats do not reach this proxy.
 
-The property `proxy.source` controls what chats you want to listen. The format of the string is `BoundaryID/ChatID`, where the BoundaryID is the name you gave to the boundary and the ChatID can be discovered by logging the `message.to` property.
+| `source` form | Scope |
+| --- | --- |
+| `{ boundary: 'kozz-zapo', chats: [chatId] }` | Explicit list of chats. |
+| `` `kozz-zapo/${chatId}` `` | Shorthand for one chat. |
+| `'kozz-zapo/[chat1,chat2]'` | Two literal IDs; replace them with the real IDs. |
+| `'kozz-zapo/*'` | Every chat on that boundary. Avoid unless necessary. |
 
-You can also change the `ChatID` to the wildcard `*` in order to listen to all messages.
+`proxy` also accepts an array of configurations. Each `onMessage` receives
+`message` directly, without `rawCommand`. A proxy is not a history API.
 
 ## Overriding Destination
 
-You can make a module request the forwarding of messages to another module or boundary. These examples refer to the historical Baileys boundary; use the ZAPO boundary name for new installations.
-
-```typescript
-import { Source } from "kozz-types";
-import { createModule } from "kozz-module-maker";
-
-const myModule = createModule({
-  name: "MyModule",
-  address: "http://127.0.0.1:4521",
-  proxy: {
-    onMessage: (requester) => {
-      //Do nothing
-    },
-    source: "kozz-baileys/*",
-    // send it to "MyOtherModule"
-    destinationOverride: "MyOtherModule",
-  },
-});
-
-const myOtherModule = createModule({
-  name: "MyOtherModule",
-  address: "http://127.0.0.1:4521",
-  proxy: {
-    onMessage: (requester) => {
-      const { message } = requester.rawCommand;
-      console.log("In MyOtherModule");
-      console.log(
-        `[${message.groupName || "private-chat"}] - ${
-          message.contact.publicName
-        }(${message.contact.id})\n\t"${message.body}"`
-      );
-    },
-    source: "" as Source,
-  },
-});
-```
-
-You will see that, even though in `MyOtherModule` the source is an empty string, it's still receiving the message events from the boundary. This is because `MyModule` is requesting the proxy of messages to `MyOtherModule` instead of itself. You can use this feature to redirect messages from one boundary to another and create multiplatform chats!
+To let another module observe the conversation, configure `proxy` on that
+module with the matching source. `destinationOverride` is not a current option.
 
 ## Revoking a proxy
 
-You can revoke the proxy of messages calling `module.proxy.revoke()`at anytime
-
-```typescript
-const myModule = createModule({
-  name: "MyModule",
-  address: "http://127.0.0.1:4521",
-  proxy: {
-    onMessage: (requester) => {
-      const { message } = requester.rawCommand;
-      console.log(
-        `[${message.groupName || "private-chat"}] - ${
-          message.contact.publicName
-        }(${message.contact.id})\n\t"${message.body}"`
-      );
-
-      // Add this
-      if (message.body === "stop") {
-        myModule.proxy.revoke();
-      }
-    },
-    source: "kozz-baileys/*",
-  },
-});
-```
-
-You will see the messages appearing on your console until you (or anyone else) sends a message with body `"stop"`. The proxy will then be revoked and no more messages shall appear on your console, the last one being the `"stop"` that you sent.
+Call `app.proxy.revoke()` from a local administrative routine to remove the
+rules configured by the module. This does not change its code: a new connection
+can register them again. Remove the configuration to disable them permanently.

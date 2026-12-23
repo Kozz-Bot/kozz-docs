@@ -78,13 +78,14 @@ import { Greeting } from './messages';
 
 const hello = createMethod('hello', requester => {
   requester.reply(
-    <Greeting name={requester.message.contact.publicName || 'there'} />
+    <Greeting name={requester.message.contact?.publicName || 'there'} />
   );
 });
 
 createModule({
   name: 'demo',
   address: 'ws://localhost:4521',
+  namespace: 'local',
   commands: {
     boundariesToHandle: ['*'],
     methods: {
@@ -100,7 +101,7 @@ Calling `!demo hello` replies with the rendered message.
 
 `kozz-module-maker` currently exports these message components:
 
-- `Line`: renders one line and appends a line break.
+- `Line`: joins its children into one line. A JSX fragment (`<>...</>`) separates lines with newlines.
 - `Bold`: renders bold text.
 - `Italic`: renders italic text.
 - `Stroke`: renders strikethrough text.
@@ -115,7 +116,7 @@ Calling `!demo hello` replies with the rendered message.
 Example:
 
 ```tsx
-import { Bold, Code, ForEach, Line, ListItem, Render } from 'kozz-module-maker';
+import { Bold, Code, ForEach, Line, Render } from 'kozz-module-maker';
 
 type RankingEntry = {
   name: string;
@@ -178,7 +179,7 @@ You can also send generated component text through other message APIs that accep
 If your module exposes a `help` resource, the getter can return a component:
 
 ```tsx
-import { Bold, Line } from 'kozz-module-maker';
+import { Bold, createModule, Line } from 'kozz-module-maker';
 
 const Help = () => (
   <>
@@ -189,20 +190,14 @@ const Help = () => (
   </>
 );
 
-createModule({
-  name: 'demo',
-  address: 'ws://localhost:4521',
-}).resources.upsertResource('help', () => <Help />);
+const app = createModule({ name: 'demo', address: 'ws://localhost:4521', namespace: 'local' });
+app.resources.upsertResource('help', () => <Help />);
 ```
 
 ## Legacy `.kozz.md` Templates
 
-Older modules may still use:
-
-```ts
-templatePath: 'src/messages.kozz.md'
-requester.reply.withTemplate('Help')
-```
+Older modules can set `templatePath: 'src/messages.kozz.md'` in `createModule`
+and call `requester.reply.withTemplate('Greeting', { name: 'Ada' })` inside the method.
 
 This API is kept for compatibility with existing modules, but new modules should not use it. Prefer TSX message components and direct replies.
 

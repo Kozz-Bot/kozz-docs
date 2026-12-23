@@ -1,57 +1,42 @@
 # Eventos encaminháveis
 
-Boundaries podem publicar eventos com nome pelo gateway, sem enviar mensagens
-no chat. Use-os para notificar estados de conexão e mudanças da plataforma.
+Boundaries podem publicar eventos nomeados sem enviar mensagens no chat.
 
 ## Emitir eventos
 
+Para uma boundary própria, publique um evento com nome e payload explícitos:
+
 ```ts
-boundary.emitForwardableEvent('chat_ready', {
-  ready: true,
-});
+boundary.emitForwardableEvent('example_ready', { ready: true });
 ```
 
-O gateway encaminha o evento a módulos ou boundaries que observam esse nome
-de evento e essa origem.
+O gateway encaminha o evento às assinaturas que correspondem ao nome e à origem.
 
 ## Eventos de grupo
 
-`kozz-boundary-maker` oferece helpers para `user_joined_group` e `user_left_group`:
-
-```ts
-boundary.emitUserJoinedGroup(payload);
-boundary.emitUserLeftGroup(payload);
-```
+`emitUserJoinedGroup(payload)` publica `user_joined_group`, e
+`emitUserLeftGroup(payload)` publica `user_left_group`.
+Use os tipos `ForwardableUserJoinedGroup` e `ForwardableUserLeftGroup` de `kozz-types`.
 
 ## Receber em um módulo
 
 ```ts
-module.on('chat_ready', 'kozz-baileys', payload => {
-  console.log('Boundary is ready', payload);
+app.on('chat_ready', 'kozz-zapo', () => {
+  console.log('WhatsApp ready');
 });
 ```
 
-Consulte o [guia de encaminhamento](../Modules/EventForwarding/eventforwarding.mdx)
-para registrar e remover listeners.
+Na ZAPO, `chat_ready` não carrega payload. A sessão está pronta quando está
+conectada e registrada, sem QR pendente. Consulte `chat_status` para saber o
+estado atual, inclusive se o evento aconteceu antes da assinatura. `chat_connection`
+traz mudanças de estado e pode incluir dados de pareamento: não registre o payload.
 
 ## Eventos históricos de `kozz-baileys`
 
-Para novas boundaries, prefira nomes descritivos, como `chat_ready`. A
-implementação histórica Baileys usava:
-
-- `kozz-iwac`: estado `qr_code`, `chat_ready` ou `reconnecting`.
-- `chat_order_move_to_top`: uma mensagem mudou a ordem das conversas.
-
-```ts
-module.on('kozz-iwac', 'kozz-baileys', event => {
-  if (event === 'chat_ready') {
-    console.log('WhatsApp boundary is ready');
-  }
-});
-```
+Para `kozz-iwac` e `chat_order_move_to_top`, veja [Baileys](./Baileys.mdx).
 
 ## Formato dos dados
 
-O gateway não valida o schema dos eventos. A origem e o consumidor devem
-concordar sobre o formato. Para dados grandes, exponha um recurso e emita só
-uma notificação para indicar quando consultá-lo.
+Valide os dados no consumidor. O gateway não impõe um schema ao evento.
+Veja [Encaminhamento de eventos](../Modules/EventForwarding/eventforwarding.mdx)
+para detalhes de assinatura e reconexão.

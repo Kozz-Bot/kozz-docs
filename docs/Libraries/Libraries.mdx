@@ -1,76 +1,28 @@
 # Bibliotecas
 
-Os serviços Kozz usam bibliotecas que encapsulam detalhes do protocolo Socket.io.
+Use os pacotes do [guia de instalação](../self-hosting/setup.mdx) juntos em
+self-hosting. Para o Connect, use a revisão do SDK indicada no
+[guia gerenciado](../connect/automate.mdx), com o escopo daquele ambiente.
 
 ## `kozz-module-maker`
 
-Cria módulos conectados ao gateway. Declare métodos e argumentos, envie texto,
-mídia ou figurinhas, consulte e registre recursos e aplique middleware com
-`module.use`. Componentes JSX podem renderizar o texto da mensagem.
-
-Módulo mínimo:
-
-```ts
-import { createMethod, createModule } from 'kozz-module-maker';
-
-const defaultMethod = createMethod('default', requester => {
-  requester.reply('pong!');
-});
-
-createModule({
-  name: 'ping',
-  address: 'ws://localhost:4521',
-  commands: {
-    boundariesToHandle: ['*'],
-    methods: {
-      ...defaultMethod,
-    },
-  },
-});
-```
-
-Com um recurso:
-
-```ts
-const module = createModule({
-  name: 'profile',
-  address: 'ws://localhost:4521',
-});
-
-module.resources.upsertResource('status', () => ({
-  ready: true,
-}));
-```
+`createModule` registra um módulo e `createMethod` define seus comandos. Comece
+por [Uso básico](../Modules/BasicUsage/BasicUsage.mdx). Em self-hosting, módulos
+também podem [responder](../Modules/Commands/commands.mdx), registrar
+[recursos](../Modules/Resources/resources.mdx), observar
+[proxies](../Modules/Proxies/Proxies.mdx) e renderizar
+[mensagens TSX](../Modules/MessageTemplates/MessageTemplates.mdx).
 
 ## `kozz-boundary-maker`
 
-Cria boundaries para integrar plataformas de conversa. A boundary se apresenta
-ao gateway, normaliza mensagens, atende ações do gateway e expõe recursos,
-comandos inline e eventos. A integração ativa do WhatsApp é a
-[ZAPO](../self-hosting/setup.mdx).
-
-Estrutura de uma boundary:
-
-```ts
-import createBoundary from 'kozz-boundary-maker';
-
-const boundary = createBoundary({
-  url: process.env.GATEWAY_URL ?? 'ws://localhost:4521',
-  chatPlatform: 'MyPlatform',
-  name: process.env.BOUNDARY_NAME ?? 'my-boundary',
-});
-
-boundary.handleReplyWithText((payload, companion, body) => {
-  // Send text through your platform SDK.
-});
-
-boundary.onAskResource('chat_status', () => ({
-  ready: true,
-}));
-```
+Conecta uma plataforma de chat ao gateway. Seu código normaliza as mensagens
+recebidas e converte ações do gateway em chamadas ao SDK da plataforma.
+Veja [Criação de boundaries](../Boundaries/CreatingBoundaries.mdx). Para
+WhatsApp, a implementação ativa é [ZAPO](../self-hosting/setup.mdx).
 
 ## `kozz-types`
 
-Tipos TypeScript compartilhados para comandos, mensagens, mídia, contatos,
-boundaries, handlers, proxies e recursos. Use para tipar os dados trocados com
-o gateway.
+Tipos compartilhados. Use `MessageReceived` na saída da boundary,
+`MessageReceivedByGateway` nas mensagens roteadas, `Command` para comandos e
+`ProxySource` para a origem de um proxy. Mídia usa `Media`; a plataforma
+determina quais formatos aceita. Esses tipos não validam dados em runtime.

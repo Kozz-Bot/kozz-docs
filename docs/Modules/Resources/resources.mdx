@@ -1,200 +1,89 @@
 # Recursos
 
-Módulos pedem dados uns aos outros ou à boundary por meio do gateway. O primeiro
-exemplo ilustra uma consulta de foto de perfil. Os trechos que mencionam
-`kozz-baileys` e `@c.us` são legados; em instalações novas, use a
-[ZAPO](../../self-hosting/setup.mdx) e prefira os IDs da conversa de origem.
+Um recurso é uma consulta de um módulo ao gateway, a outro módulo ou a uma
+boundary. O retorno do getter fica em `response`, dentro do envelope da
+consulta. Os exemplos desta página são para self-hosting: o token de módulo
+do Connect não permite consultar recursos.
 
-```typescript
-//Substitute this for your phone number:
-const yourNumberWithCountryCode = [REDACTED];
-const contactId = `${yourNumberWithCountryCode}@c.us`;
-
-const myModule = createModule({
-  name: "MyModule",
-  address: "http://127.0.0.1:4521",
-});
-
-myModule.ask
-  .boundary("kozz-baileys", "contact_profile_pic", {
-    id: contactId,
-  })
-  .then(({ response }) => {
-    console.log(response);
-  });
-```
+| Consulta | Destino |
+| --- | --- |
+| `app.ask.gateway('all_boundaries')` | Gateway |
+| `app.ask.handler('provider', 'double', { value: 10 })` | Módulo `provider` |
+| `app.ask.boundary('kozz-zapo', 'chat_details', { chatId })` | Boundary com esse nome |
 
 ## Registrar recursos em módulos
 
-Use `module.resources.upsertResource`. Neste exemplo, `MyOtherModule` pede
-`MyMessage` a `MyModule`. O gateway repassa o retorno do getter, e o módulo usa
-esse retorno como texto de uma mensagem. O `setTimeout` ilustra a espera do
-exemplo; em código real, aguarde o registro dos serviços.
+Use `resources.upsertResource` após criar o módulo. Este exemplo registra o
+recurso e um comando que o consulta. Use o mesmo ambiente e credenciais do
+[guia de self-hosting](../../self-hosting/setup.mdx).
 
-```typescript
-//Substitute this for your phone number:
-const yourNumberWithCountryCode = [REDACTED];
-const contactId = `${yourNumberWithCountryCode}@c.us`;
+```ts
+import { createMethod, createModule } from 'kozz-module-maker';
 
-const myModule = createModule({
-  name: "MyModule",
-  address: `http://127.0.0.1:4521`,
-}).resources.upsertResource(
-  "MyMessage",
-  () => "Hello from Kozz-Bot!" // Resource getter function
-);
+const address = process.env.GATEWAY_URL || 'ws://127.0.0.1:4521';
+const namespace = 'local';
 
-const myOtherModule = createModule({
-  name: "MyOtherModule",
-  address: `http://127.0.0.1:4521`,
+const provider = createModule({ name: 'provider', address, namespace });
+provider.resources.upsertResource('double', ({ value }: { value: number }) => {
+  return Number.isFinite(value) ? { result: value * 2 } : { result: null };
 });
 
-setTimeout(() => {
-  myOtherModule.ask.handler("MyModule", "MyMessage").then(({ response }) => {
-    // response is "Hello from Kozz-Bot!"
-    myOtherModule.sendMessage(contactId, "kozz-baileys", response);
-  });
-}, 1000);
+createModule({
+  name: 'doubler',
+  address,
+  namespace,
+  commands: {
+    boundariesToHandle: ['kozz-zapo'],
+    methods: createMethod('default', async (requester, { value }) => {
+      try {
+        const { response } = await requester.ask.handler('provider', 'double', { value });
+        requester.reply(typeof response?.result === 'number'
+          ? String(response.result)
+          : 'No result.');
+      } catch {
+        requester.reply('Resource unavailable. Try again later.');
+      }
+    }, { value: 'number' }),
+  },
+});
 ```
+
+Com os dois módulos registrados, envie `!doubler --value 10`: a resposta é `20`.
 
 ## Passar argumentos
 
-O objeto enviado na consulta é recebido pelo getter:
-
-```typescript
-const yourNumberWithCountryCode = [REDACTED];
-const contactId = `${yourNumberWithCountryCode}@c.us`;
-
-const myModule = createModule({
-  name: "MyModule",
-  address: `http://127.0.0.1:4521`,
-}).resources.upsertResource(
-  "Double",
-  // retrieve argument
-  ({ number }) => `The double of ${number} is ${number * 2}`
-);
-
-const myOtherModule = createModule({
-  name: "MyOtherModule",
-  address: `http://127.0.0.1:4521`,
-});
-
-setTimeout(() => {
-  myOtherModule.ask.handler("MyModule", "Double",
-    // send argument
-    { number: 10 })
-    .then(({ response }) => {
-      // response is "The double of 10 is 20"
-      myOtherModule.sendMessage(contactId, "kozz-baileys", response);
-    });
-}, 1000);
-```
+O terceiro parâmetro de `ask.handler` e `ask.boundary` é o objeto recebido pelo
+getter. O schema de `createMethod` só valida argumentos do comando, não chamadas
+diretas ao recurso. Valide os dados no getter e trate falhas no consumidor.
 
 ## Consultar dentro de um comando
 
-Use `requester.ask` ou `module.ask`. Envie `!doubler --number 10` para exercitar
-o recurso `Double` do exemplo:
+Para obter dados da mesma conversa, use o identificador da boundary **da
+mensagem**, não um nome fixo, e passe o `chatId` recebido:
 
-```typescript
-const yourNumberWithCountryCode = [REDACTED];
-const contactId = `${yourNumberWithCountryCode}@c.us`;
-
-const myModule = createModule({
-  name: "MyModule",
-  address: `http://127.0.0.1:4521`,
-}).resources.upsertResource(
-  "Double",
-  ({ number }) => `The double of ${number} is ${number * 2}`
+```ts
+const { response } = await requester.ask.boundary(
+  requester.message.boundaryId,
+  'recent_chat_messages',
+  { chatId: requester.message.chatId, limit: 5 }
 );
-
-// Defining the arguments of the command
-const doublerNumberCommandArgs = {
-  number: "number",
-};
-
-// Defining the command itself
-const doubleNumberCommand = createMethod(
-  "default",
-  async (requester, { number }) => {
-    // Asking "MyModule" for the "Double" resource and providin the "number" argument
-    const { response } = await requester.ask.handler("MyModule", "Double", {
-      number,
-    });
-    requester.reply(response);
-  },
-  doubleNumberCommandArgs
-);
-
-const myOtherModule = createModule({
-  name: "doubler",
-  address: `http://127.0.0.1:4521`,
-  commands: {
-    boundariesToHandle: ["*"],
-    methods: {
-      ...doubleNumberCommand,
-    },
-  },
-});
 ```
 
 ## Recursos históricos do WhatsApp
 
-A boundary Baileys expunha `contact_profile_pic`, `group_chat_info`,
-`group_admin_list`, `unread_count`, `chat_details`, `contact_info`, `lid_from_jid`,
-`jid_from_lid`, `chat_order`, `chat_status`, `all_groups`, `all_private_chats` e
-`recent_chat_messages`. Para novos módulos, confira a versão em uso da boundary.
+Os exemplos do Baileys são [históricos](../../Boundaries/Baileys.mdx#recursos).
+Para integrações ativas, use a [referência da ZAPO](../../Boundaries/Resources.mdx#recursos-da-zapo).
 
 ### Mensagens recentes
 
-O exemplo consulta uma janela do chat em ordem cronológica. Na implementação
-legada, `limit` ficava entre `1` e `1000`, e `excludeMessageId` podia omitir a
-mensagem do próprio comando. A consulta trazia campos como autor, horário,
-texto e presença de mídia, não a mídia ou o payload bruto.
-
-```typescript
-const { response } = await requester.ask.boundary(
-  requester.message.boundaryName,
-  "recent_chat_messages",
-  {
-    chatId: requester.message.to,
-    limit: 200,
-    excludeMessageId: requester.message.id,
-  }
-);
-```
+Use `recent_chat_messages` para resumos recentes, como no exemplo anterior.
+Use `chat_history_page` para percorrer o histórico local com cursor.
 
 ### Mapeamento LID
 
-Ao contar ou agrupar contatos, consolide JIDs de telefone e LIDs quando houver
-um mapeamento. `response.lid` contém o LID conhecido ou `null`:
-
-```typescript
-const { response } = await requester.ask.boundary(
-  requester.message.boundaryName,
-  "lid_from_jid",
-  {
-    id: "5511999999999@s.whatsapp.net",
-  }
-);
-```
-
-`response.jid` contém o JID de telefone conhecido ou `null`:
-
-```typescript
-const { response } = await requester.ask.boundary(
-  requester.message.boundaryName,
-  "jid_from_lid",
-  {
-    id: "123456789@lid",
-  }
-);
-```
+Consulte `lid_from_jid` e `jid_from_lid` na ZAPO. Não deduza um identificador do outro.
 
 ### Privacidade
 
-Derive o chat e a boundary da mensagem atual. Não aceite IDs arbitrários de
-usuários, APIs externas ou ferramentas de IA para ler outro chat.
-
-```typescript
-chatId: requester.message.to
-```
+Consultar dados e enviá-los ao chat são ações distintas: use apenas o necessário
+e não publique histórico ou dados de contatos sem autorização.

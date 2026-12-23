@@ -24,7 +24,7 @@ import { createModule, createMethod } from "kozz-module-maker";
 const myModule = createModule({
   name: "ping",
   address: "http://127.0.0.1:4521",
-  // Add this
+  namespace: 'local',
   commands: {
     boundariesToHandle: ["*"],
     methods: {
@@ -39,7 +39,7 @@ Try restarting your module and sending `!ping test`. The bot should reply `pong!
 Lets break down even further what is going on:
 
 - With the object `commands` you define that this module will awnser to commands.
-- The properties `BoundariesToHandle` defines from which boundaries you want to process commands. `*` is the way to awnser from all the boundaries
+- `boundariesToHandle` defines which boundaries can invoke these methods. `*` accepts all boundaries in the module's namespace.
 - Evoking `createMethod` you define a method called `test` that only replies `pong!`. The interface for communication with the boundary is mainly defined by the `requester` object
 
 However, you don't want to have to use two words for a command. You want to use `!ping`. How can we accomplish that?
@@ -52,6 +52,7 @@ import { createModule, createMethod } from "kozz-module-maker";
 const myModule = createModule({
   name: "ping",
   address: "http://127.0.0.1:4521",
+  namespace: 'local',
   commands: {
     boundariesToHandle: ["*"],
     methods: {

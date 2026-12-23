@@ -4,6 +4,9 @@ Quando um módulo pede para enviar, responder, reagir ou excluir uma mensagem,
 a boundary recebe a ação. Use os handlers de `kozz-boundary-maker` para traduzir
 cada pedido em uma chamada ao SDK da plataforma.
 
+Nos exemplos, `platform` representa o adaptador do seu SDK, não uma API do
+Kozz. Se o adaptador for assíncrono, capture rejeições no próprio callback.
+
 ## Responder com texto
 
 ```ts
@@ -49,12 +52,14 @@ ou ignore a ação com um aviso.
 ```ts
 boundary.handleSendMessage((payload, companion, body) => {
   platform.sendText(payload.chatId, body, {
+    quotedMessageId: payload.quoteId,
     mentions: companion.mentions,
   });
 });
 ```
 
-Use para enviar a uma conversa sem responder a uma mensagem específica.
+Use para enviar a uma conversa. Se o pedido incluir `quoteId` e a plataforma
+permitir citações, preserve esse ID, como faz a ZAPO.
 
 ## Enviar mídia
 
@@ -62,6 +67,7 @@ Use para enviar a uma conversa sem responder a uma mensagem específica.
 boundary.handleSendMessageWithMedia((payload, companion, caption) => {
   platform.sendMedia(payload.chatId, payload.media, {
     caption,
+    quotedMessageId: payload.quoteId,
     mentions: companion.mentions,
   });
 });
@@ -73,6 +79,7 @@ boundary.handleSendMessageWithMedia((payload, companion, caption) => {
 boundary.handleSendMessageWithSticker((payload, companion, caption) => {
   platform.sendSticker(payload.chatId, payload.media, {
     caption,
+    quotedMessageId: payload.quoteId,
     mentions: companion.mentions,
   });
 });

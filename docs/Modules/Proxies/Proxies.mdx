@@ -1,94 +1,50 @@
 # Proxy de mensagens
 
-Um módulo pode observar mensagens recebidas por uma boundary. Use
-`proxy.source` no formato `NomeDaBoundary/IDdoChat` ou `NomeDaBoundary/*`
-para todas as conversas. O ID está em `message.to`. Em produção, observe só
-os chats necessários e evite registrar conteúdo e contatos em logs.
+Um proxy observa mensagens recebidas pela boundary, incluindo mensagens que
+não são comandos. Use-o em self-hosting; o token de módulo do Connect não
+permite assinar conversas.
 
-```typescript
-const myModule = createModule({
-  name: "any-name-it-doesnt-really-matter",
-  address: "http://127.0.0.1:4521",
+```js
+const { createModule } = require('../kozz-module-maker');
+
+const chatId = process.env.KOZZ_TEST_CHAT_ID?.trim();
+if (!chatId || chatId === '*') throw new Error('Set KOZZ_TEST_CHAT_ID to one test chat ID.');
+
+const app = createModule({
+  name: 'test-observer',
+  address: process.env.GATEWAY_URL || 'ws://127.0.0.1:4521',
+  namespace: 'local',
   proxy: {
-    onMessage: (requester) => {
-      const { message } = requester.rawCommand;
-      console.log(
-        `[${message.groupName || "private-chat"}] - ${
-          message.contact.publicName
-        }(${message.contact.id})\n\t"${message.body}"`
-      );
+    source: { boundary: 'kozz-zapo', chats: [chatId] },
+    onMessage: ({ message }) => {
+      if (!message.fromHostAccount) console.log('Test message:', message.messageType);
     },
-    source: `${boundaryName}/*`,
   },
 });
 ```
+
+Execute ao lado do `ping.cjs` do [self-hosting](../../self-hosting/setup.mdx).
+Defina `KOZZ_TEST_CHAT_ID` com o `message.chatId` real da conversa de teste,
+não `message.to` nem o nome da conversa. Envie uma mensagem de outra conta
+nesse chat: o terminal mostra apenas o tipo. Mensagens de outro chat não entram.
+
+| Forma de `source` | Escopo |
+| --- | --- |
+| `{ boundary: 'kozz-zapo', chats: [chatId] }` | Lista explícita de chats. |
+| `` `kozz-zapo/${chatId}` `` | Um chat; forma abreviada. |
+| `'kozz-zapo/[chat1,chat2]'` | Dois IDs literais, a substituir pelos IDs reais. |
+| `'kozz-zapo/*'` | Todos os chats dessa boundary. Evite se não for necessário. |
+
+`proxy` também aceita uma lista de configurações; cada `onMessage` recebe
+`message` diretamente, sem `rawCommand`. Um proxy não é um histórico.
 
 ## Encaminhar para outro módulo
 
-Com `destinationOverride`, um módulo solicita que o gateway envie o fluxo para
-outro módulo ou boundary. No exemplo histórico, `MyOtherModule` recebe o fluxo
-ainda que seu próprio `source` esteja vazio. Em novas instalações, use o nome
-da boundary ZAPO em vez do nome legado `kozz-baileys`.
-
-```typescript
-import { Source } from "kozz-types";
-import { createModule } from "kozz-module-maker";
-
-const myModule = createModule({
-  name: "MyModule",
-  address: "http://127.0.0.1:4521",
-  proxy: {
-    onMessage: (requester) => {
-      //Do nothing
-    },
-    source: "kozz-baileys/*",
-    // send it to "MyOtherModule"
-    destinationOverride: "MyOtherModule",
-  },
-});
-
-const myOtherModule = createModule({
-  name: "MyOtherModule",
-  address: "http://127.0.0.1:4521",
-  proxy: {
-    onMessage: (requester) => {
-      const { message } = requester.rawCommand;
-      console.log("In MyOtherModule");
-      console.log(
-        `[${message.groupName || "private-chat"}] - ${
-          message.contact.publicName
-        }(${message.contact.id})\n\t"${message.body}"`
-      );
-    },
-    source: "" as Source,
-  },
-});
-```
+Para que outro módulo observe a conversa, configure o `proxy` nele com a
+origem correspondente. `destinationOverride` não faz parte da configuração atual.
 
 ## Cancelar o proxy
 
-Chame `module.proxy.revoke()` para parar o fluxo. No exemplo, a mensagem com
-corpo `stop` remove a regra:
-
-```typescript
-const myModule = createModule({
-  name: "MyModule",
-  address: "http://127.0.0.1:4521",
-  proxy: {
-    onMessage: (requester) => {
-      const { message } = requester.rawCommand;
-      console.log(
-        `[${message.groupName || "private-chat"}] - ${
-          message.contact.publicName
-        }(${message.contact.id})\n\t"${message.body}"`
-      );
-
-      // Add this
-      if (message.body === "stop") {
-        myModule.proxy.revoke();
-      }
-    },
-    source: "kozz-baileys/*",
-  },
-});
-```
+Chame `app.proxy.revoke()` em uma rotina administrativa local para remover as
+regras configuradas pelo módulo. Isso não altera o código: uma nova conexão
+pode registrá-las novamente. Remova a configuração para desativá-las de vez.

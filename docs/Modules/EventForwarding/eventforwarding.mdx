@@ -1,142 +1,74 @@
 # Encaminhamento de eventos
 
-Eventos permitem reagir a estados de conexão e notificações sem observar todas
-as mensagens de um chat. Use um [proxy](../Proxies/Proxies.mdx) quando precisar
-do fluxo de mensagens, não apenas notificações de eventos específicos.
+Em self-hosting, módulos podem assinar eventos nomeados sem observar todas as
+mensagens do chat. O token do Connect não habilita assinaturas desse tipo.
 
 ## Origem, destino e nome
 
-A origem é o módulo ou boundary que emite. O destino é o serviço que registra
-o listener. O gateway encaminha o evento a quem observa aquele nome e origem.
+A origem é o nome registrado da boundary ou módulo. O módulo que chama `on`
+é o destino. Use o mesmo nome de evento e namespace nas duas pontas.
 
 ## Receber em um módulo
 
+Adicione a assinatura ao módulo do [guia de self-hosting](../../self-hosting/setup.mdx),
+onde `app` é o retorno de `createModule`:
+
 ```ts
-const listener = myModule.on('chat_ready', 'kozz-baileys', payload => {
-  console.log('Boundary is ready', payload);
+const subscription = app.on('chat_ready', 'kozz-zapo', () => {
+  console.log('WhatsApp ready');
 });
 ```
 
-`module.on` recebe nome do evento, nome da origem e callback. Retorna:
-
-```ts
-{
-  eventId: string;
-  revoke: () => void;
-}
-```
-
-Para parar de observar o evento:
-
-```ts
-listener.revoke();
-```
+`subscription.revoke()` remove o callback local. Evite usar o mesmo nome de
+evento com várias origens no mesmo módulo: o SDK agrupa callbacks por nome.
 
 ## Emitir de uma boundary
 
-```ts
-boundary.emitForwardableEvent('chat_ready', {
-  ready: true,
-});
-```
-
-A mensagem segue ao gateway como `forward_event`. Os helpers de grupo emitem
-`user_joined_group` e `user_left_group`:
-
-```ts
-boundary.emitUserJoinedGroup(payload);
-boundary.emitUserLeftGroup(payload);
-```
+`boundary.emitForwardableEvent('example_ready', { ready: true })` publica um
+evento customizado. A [referência de eventos da boundary](../../Boundaries/ForwardableEvents.mdx)
+mostra os eventos da ZAPO e os helpers de grupo.
 
 ## Emitir de um módulo
 
-Use o socket para emitir `forward_event` a partir de um módulo:
+Em self-hosting, um módulo pode publicar pelo socket do SDK. No receptor, use
+`receiver.on('example_ready', 'provider', callback)` se o emissor se chama
+`provider`. Registre os dois módulos antes de publicar:
 
 ```ts
-myModule.socket.emit('forward_event', {
-  eventName: 'my_custom_event',
-  payload: {
-    value: 123,
-  },
-});
-```
-
-O destino observa o nome do módulo de origem:
-
-```ts
-otherModule.on('my_custom_event', 'my-module-name', payload => {
-  console.log(payload.value);
+provider.socket.emit('forward_event', {
+  eventName: 'example_ready',
+  payload: { ready: true },
 });
 ```
 
 ## Eventos históricos do Baileys
 
-Exemplos da boundary descontinuada. Para novas boundaries, prefira nomes
-explícitos como `chat_ready` e `reconnecting`.
-
 ### `kozz-iwac`
 
-O estado era `qr_code`, `chat_ready` ou `reconnecting`.
-
-```ts
-myModule.on('kozz-iwac', 'kozz-baileys', event => {
-  if (event === 'chat_ready') {
-    console.log('WhatsApp is ready');
-  }
-});
-```
+O Baileys usava este evento para mudanças de conexão. Na ZAPO, consulte
+`chat_status` para obter o estado atual ou observe `chat_ready` para prontidão.
 
 ### `chat_order_move_to_top`
 
-Indicava que uma mensagem foi salva e o chat deveria mudar de posição.
-
-```ts
-myModule.on('chat_order_move_to_top', 'kozz-baileys', chatId => {
-  console.log('Chat moved to top', chatId);
-});
-```
+Este evento pertence à [referência histórica](../../Boundaries/Baileys.mdx).
 
 ## Eventos de chat do gateway
 
-`chat_react_message`, `chat_edit_message` e `postman_debug` são encaminhados
-com o nome e os dados originais.
+Eventos encaminhados não são mensagens e não são o WebSocket do Automate.
+Consulte a [API do Automate](../../connect/automate.mdx#api) para os eventos
+expostos pelo serviço gerenciado.
 
 ## Origem curinga
 
-Alguns caminhos do gateway aceitam `*` para observar todas as origens. Prefira
-origens específicas quando possível.
-
-```ts
-myModule.on('chat_react_message', '*', payload => {
-  console.log(payload);
-});
-```
+Use o nome exato da origem. `'*'` não é uma assinatura de todas as boundaries.
 
 ## Reconexão e limites
 
-`kozz-module-maker` guarda os listeners em memória e reenvia
-`event_forward_request` ao reconectar. O gateway não valida o formato dos
-dados do evento: combine esse contrato entre os serviços.
+O SDK reenvia assinaturas ao reconectar, mas não há replay de eventos perdidos.
+Consulte um recurso de estado após o registro em vez de depender de um evento
+que pode ter ocorrido antes da assinatura. Não registre payloads sensíveis.
 
 ## Quando usar evento ou proxy
 
-Use eventos para notificações pequenas, como prontidão:
-
-```ts
-myModule.on('chat_ready', 'kozz-baileys', callback);
-```
-
-Use proxy para o fluxo de mensagens:
-
-```ts
-createModule({
-  name: 'logger',
-  address: 'ws://localhost:4521',
-  proxy: {
-    source: 'kozz-baileys/*',
-    onMessage: requester => {
-      console.log(requester.message.body);
-    },
-  },
-});
-```
+Use um evento para uma mudança de estado; um [proxy](../Proxies/Proxies.mdx)
+para observar mensagens; um [recurso](../Resources/resources.mdx) para consultar dados.

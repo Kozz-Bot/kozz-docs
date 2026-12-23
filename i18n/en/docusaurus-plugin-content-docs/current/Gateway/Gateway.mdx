@@ -4,69 +4,51 @@ sidebar_position: 5
 
 # Gateway
 
-The gateway is the routing service of Kozz Bot. Boundaries and modules connect to it through Socket.io, introduce themselves with a signed payload and then exchange events through the gateway.
-
-By default the gateway listens on:
-
-```text
-ws://localhost:4521
-```
-
-It also exposes an Express API server on port `3878`.
+`kozz-gw` connects modules and boundaries over Socket.IO. In self-hosting, the
+default port is `4521` (`GATEWAY_PORT`). Its HTTP API and panel use `3878`
+(`GATEWAY_PANEL_PORT`). The Automate API is a separate service.
 
 ## Responsibilities
 
-The gateway is responsible for:
-
-- authenticating boundaries and modules;
-- tracking connected services;
-- parsing chat messages into commands;
-- routing commands to modules;
-- forwarding replies, media, reactions and deletes to boundaries;
-- managing message proxies;
-- forwarding resource requests and responses;
-- exposing gateway-level resources.
+- Authenticate services and scope routing to their registered namespace.
+- Parse commands, resolve aliases, and route execution to modules.
+- Forward outgoing actions, proxies, resource requests, and events.
 
 ## Message Flow
 
-When a boundary emits a `message` event:
-
-1. the gateway enriches it with boundary metadata;
-2. configured proxies receive the message first;
-3. the gateway attempts to parse the message as a command;
-4. if parsing succeeds, it finds a module with the same name as the command;
-5. the command payload is emitted to that module.
-
-For example, `!weather today --city Sao Paulo` is parsed as:
+A boundary such as ZAPO normalizes the message. The gateway adds source
+metadata and forwards the message to proxies before trying to parse a command.
+For `!weather today --city Sao Paulo`, some of the parsed fields are:
 
 ```json
 {
   "module": "weather",
   "method": "today",
   "query": "today",
-  "namedArgs": {
-    "city": "Sao Paulo"
-  }
+  "immediateArg": null,
+  "namedArgs": { "city": "Sao Paulo" }
 }
 ```
 
-If the module does not implement the parsed method, `kozz-module-maker` can route it to a `fallback` method.
+The module selects the method and validates the arguments. See
+[Command syntax](../Modules/Commands/parsing.mdx) and [Method selection](../Modules/Commands/Methods.mdx).
 
 ## Gateway Resources
 
-Modules and boundaries can ask the gateway for built-in resources.
+In self-hosting, call `app.ask.gateway(name)` after registration. The value
+is in `response` and is scoped to the module's namespace.
 
 ### `all_boundaries`
 
-Returns every connected boundary.
+Lists connected boundaries. Example response with ZAPO:
 
 ```json
 {
   "response": [
     {
-      "id": "3fxwNQovfSt9YJsLAAAe",
+      "id": "example-boundary-id",
       "boundary": {
-        "name": "kozz-baileys",
+        "name": "kozz-zapo",
         "platform": "Baileys",
         "OS": "linux",
         "listeners": []
@@ -76,35 +58,21 @@ Returns every connected boundary.
 }
 ```
 
+`platform: "Baileys"` is a protocol compatibility label. The active boundary
+in this example is named `kozz-zapo`.
+
 ### `all_modules`
 
-Returns every connected module.
-
-```json
-{
-  "response": [
-    {
-      "name": "ai",
-      "handler": {
-        "id": "Y-y40LFeMN-xI920AAAB",
-        "methods": ["fallback", "image", "transcribe"],
-        "listeners": []
-      }
-    }
-  ]
-}
-```
+Lists connected modules. Each item has `name` and `handler`, which contains
+`id`, `role`, `methods`, and `listeners`. This list is not the Automate catalog.
 
 ### `all_proxies`
 
-Returns the active message proxy rules.
+Returns the proxy rules registered in the namespace, including their status.
 
 ## Authentication
 
-Every boundary and module signs its introduction payload with `keys/privatekey.pem`. The gateway verifies it with `keys/publickey.pem`.
-
-If a service cannot connect, check:
-
-- the key files exist in the expected folders;
-- the service points to the correct `GATEWAY_URL`;
-- the gateway and service agree on the socket path if `SOCKET_PATH` is configured.
+In [self-hosting](../self-hosting/setup.mdx), use your own gateway's registration
+credentials. In [Connect](../connect/automate.mdx), a module token can receive
+its own commands but cannot query these resources. The Automate REST/WebSocket
+key is separate. Registering a module does not publish commands to its catalog.

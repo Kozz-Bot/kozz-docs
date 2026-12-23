@@ -1,61 +1,50 @@
 # Gateway
 
-O gateway roteia eventos entre boundaries e módulos. Os serviços se conectam
-por Socket.io e enviam uma apresentação assinada.
-
-Endereço padrão:
-
-```text
-ws://localhost:4521
-```
-
-A API Express usa a porta `3878`. Veja as orientações de rede no
-[guia de self-hosting](../self-hosting/setup.mdx).
+O `kozz-gw` conecta módulos e boundaries por Socket.IO. Em self-hosting, a
+porta padrão é `4521` (`GATEWAY_PORT`). O painel e a API HTTP do gateway usam
+`3878` (`GATEWAY_PANEL_PORT`). A API do Automate é um serviço separado.
 
 ## Responsabilidades
 
-- Autenticar e acompanhar serviços conectados.
-- Interpretar comandos e encaminhá-los a módulos.
-- Encaminhar respostas, mídias, reações e exclusões a boundaries.
-- Gerenciar proxies e encaminhar consultas e respostas de recursos.
-- Expor recursos do gateway.
+- Autenticar serviços e limitar o roteamento ao namespace registrado.
+- Interpretar comandos, resolver aliases e encaminhar a execução ao módulo.
+- Encaminhar ações de saída, proxies, recursos e eventos.
 
 ## Fluxo das mensagens
 
-Quando uma boundary emite `message`, o gateway inclui metadados da boundary,
-entrega a mensagem aos proxies configurados e tenta interpretá-la como comando.
-Se encontrar o módulo, encaminha os dados do comando.
-
-Exemplo: `!weather today --city Sao Paulo`:
+Uma boundary como a ZAPO normaliza a mensagem. O gateway adiciona metadados da
+origem e encaminha a mensagem aos proxies antes de tentar interpretar o comando.
+Para `!weather today --city Sao Paulo`, estes são alguns dos campos extraídos:
 
 ```json
 {
   "module": "weather",
   "method": "today",
   "query": "today",
-  "namedArgs": {
-    "city": "Sao Paulo"
-  }
+  "immediateArg": null,
+  "namedArgs": { "city": "Sao Paulo" }
 }
 ```
 
-Se o método não existir, `kozz-module-maker` pode usar `fallback`.
+O módulo seleciona o método e valida os argumentos. Veja
+[Sintaxe](../Modules/Commands/parsing.mdx) e [Métodos padrão e fallback](../Modules/Commands/Methods.mdx).
 
 ## Recursos do gateway
 
-Módulos e boundaries podem consultar estes recursos do gateway.
+Em self-hosting, consulte `app.ask.gateway(nome)` depois do registro. O valor
+vem em `response` e se limita ao namespace do módulo.
 
 ### `all_boundaries`
 
-Retorna as boundaries conectadas:
+Lista as boundaries conectadas. Exemplo de resposta com ZAPO:
 
 ```json
 {
   "response": [
     {
-      "id": "3fxwNQovfSt9YJsLAAAe",
+      "id": "example-boundary-id",
       "boundary": {
-        "name": "kozz-baileys",
+        "name": "kozz-zapo",
         "platform": "Baileys",
         "OS": "linux",
         "listeners": []
@@ -65,31 +54,22 @@ Retorna as boundaries conectadas:
 }
 ```
 
+`platform: "Baileys"` é um rótulo de compatibilidade do protocolo. A boundary
+ativa é identificada aqui pelo nome `kozz-zapo`.
+
 ### `all_modules`
 
-Retorna os módulos conectados:
-
-```json
-{
-  "response": [
-    {
-      "name": "ai",
-      "handler": {
-        "id": "Y-y40LFeMN-xI920AAAB",
-        "methods": ["fallback", "image", "transcribe"],
-        "listeners": []
-      }
-    }
-  ]
-}
-```
+Lista módulos conectados. Cada item tem `name` e `handler`, que contém `id`,
+`role`, `methods` e `listeners`. Esta lista não é o catálogo do Automate.
 
 ### `all_proxies`
 
-Retorna as regras de proxy ativas.
+Retorna as regras de proxy registradas no namespace, incluindo seu estado.
 
 ## Autenticação
 
-Boundaries e módulos assinam a apresentação com `keys/privatekey.pem`. O gateway
-verifica a assinatura com `keys/publickey.pem`. Se não conectar, confira os
-caminhos das chaves, `GATEWAY_URL` e o mesmo `SOCKET_PATH` nos dois lados, se usado.
+Em [self-hosting](../self-hosting/setup.mdx), use as credenciais de registro
+do gateway próprio. No [Connect](../connect/automate.mdx), o token de módulo
+permite receber os comandos daquele módulo, sem acesso aos recursos acima.
+A chave REST/WebSocket do Automate é separada. Registrar o módulo não publica
+seus comandos no catálogo do Automate.

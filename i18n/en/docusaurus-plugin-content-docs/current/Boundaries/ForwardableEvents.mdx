@@ -4,65 +4,43 @@ sidebar_position: 4
 
 # Forwardable Events
 
-Boundaries can emit named events through the gateway without sending a chat message.
-
-Use this for lifecycle events, platform notifications and UI-oriented updates.
+Boundaries can publish named events without sending a chat message.
 
 ## Emitting Events
 
+For a custom boundary, publish an event with an explicit name and payload:
+
 ```ts
-boundary.emitForwardableEvent('chat_ready', {
-  ready: true,
-});
+boundary.emitForwardableEvent('example_ready', { ready: true });
 ```
 
-The gateway forwards the event to modules or boundaries that registered listeners for that event and source.
+The gateway forwards the event to subscriptions that match the name and source.
 
 ## Group Helpers
 
-`kozz-boundary-maker` includes helpers for common group events:
-
-```ts
-boundary.emitUserJoinedGroup(payload);
-boundary.emitUserLeftGroup(payload);
-```
-
-These emit:
-
-- `user_joined_group`
-- `user_left_group`
+`emitUserJoinedGroup(payload)` publishes `user_joined_group`, and
+`emitUserLeftGroup(payload)` publishes `user_left_group`. Use
+`ForwardableUserJoinedGroup` and `ForwardableUserLeftGroup` from `kozz-types`.
 
 ## Listening From Modules
 
-Modules listen with `module.on(...)`:
-
 ```ts
-module.on('chat_ready', 'kozz-baileys', payload => {
-  console.log('Boundary is ready', payload);
+app.on('chat_ready', 'kozz-zapo', () => {
+  console.log('WhatsApp ready');
 });
 ```
 
-See the module event forwarding page for the full listener behavior.
+In ZAPO, `chat_ready` has no payload. The session is ready when it is connected
+and registered with no pending QR. Query `chat_status` for current state, even
+if the event happened before you subscribed. `chat_connection` carries state
+changes and can include pairing data: do not log its payload.
 
 ## Historical `kozz-baileys` Events
 
-New boundaries should prefer descriptive event names such as `chat_ready`.
-
-The historical `kozz-baileys` boundary used a legacy lifecycle event and a chat ordering event:
-
-- `kozz-iwac`: lifecycle notification. The payload is one of `qr_code`, `chat_ready` or `reconnecting`.
-- `chat_order_move_to_top`: a message updated the chat order.
-
-```ts
-module.on('kozz-iwac', 'kozz-baileys', event => {
-  if (event === 'chat_ready') {
-    console.log('WhatsApp boundary is ready');
-  }
-});
-```
+For `kozz-iwac` and `chat_order_move_to_top`, see [Baileys](./Baileys.mdx).
 
 ## Event Payloads
 
-Event payloads are not schema-validated by the gateway. The boundary and listeners should agree on the shape.
-
-Keep payloads small. If consumers need larger data, expose a resource and emit an event that tells them when to ask for it.
+Validate data at the receiver. The gateway does not enforce an event schema.
+See [Forwarding Events](../Modules/EventForwarding/eventforwarding.mdx) for
+subscription and reconnection details.

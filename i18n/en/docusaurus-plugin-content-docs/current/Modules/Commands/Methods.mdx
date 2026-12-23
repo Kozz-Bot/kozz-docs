@@ -14,6 +14,7 @@ import { createModule, createMethod } from "kozz-module-maker";
 const myModule = createModule({
   name: "ping",
   address: "http://127.0.0.1:4521",
+  namespace: 'local',
   commands: {
     boundariesToHandle: ["*"],
     methods: {
@@ -34,6 +35,7 @@ import { createModule, createMethod } from "kozz-module-maker";
 const myModule = createModule({
   name: "ping",
   address: "http://127.0.0.1:4521",
+  namespace: 'local',
   commands: {
     boundariesToHandle: ["*"],
     methods: {
@@ -59,4 +61,5 @@ In case the command is only `!ping` the bot will try to run the methods in the f
 - If not, try to run a `fallback` method
 - If none of the above exist, do nothing
 
-Got confused? Next section shows exactly how the commands are parsed!
+`fallback` does not run when the method exists but its [arguments](./arguments.mdx)
+are invalid. See [command syntax](./parsing.mdx).

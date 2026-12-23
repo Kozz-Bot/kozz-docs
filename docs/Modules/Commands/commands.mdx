@@ -11,7 +11,7 @@ import { createModule, createMethod } from "kozz-module-maker";
 const myModule = createModule({
   name: "ping",
   address: "http://127.0.0.1:4521",
-  // Add this
+  namespace: 'local',
   commands: {
     boundariesToHandle: ["*"],
     methods: {
@@ -36,6 +36,7 @@ import { createModule, createMethod } from "kozz-module-maker";
 const myModule = createModule({
   name: "ping",
   address: "http://127.0.0.1:4521",
+  namespace: 'local',
   commands: {
     boundariesToHandle: ["*"],
     methods: {

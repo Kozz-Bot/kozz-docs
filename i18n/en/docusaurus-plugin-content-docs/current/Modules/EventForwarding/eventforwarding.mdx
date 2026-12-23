@@ -4,189 +4,78 @@ sidebar_position: 5
 
 # Forwarding Events
 
-Forwarding events are lightweight pub/sub messages routed through the gateway. They are useful when a service needs to react to lifecycle events or platform events without receiving every chat message through a proxy.
-
-Use event forwarding when you need small event notifications such as:
-
-- a boundary finished connecting;
-- a QR code is available;
-- a chat order changed;
-- a platform-specific event happened;
-- another service emitted a custom event.
-
-Use a message proxy when you need to inspect every message from a boundary or chat.
+In self-hosting, modules can subscribe to named events without watching all
+chat messages. Connect module tokens cannot create these subscriptions.
 
 ## Concepts
 
-There are three parts in the event forwarding flow:
-
-- **source**: the boundary or module that emits the event;
-- **destination**: the boundary or module that wants to receive it;
-- **event name**: the string used to route the event.
-
-The gateway stores listeners on connected services. When the source emits an event, the gateway forwards it only to destinations listening to that event from that source.
+The source is the boundary's or module's registered name. The module that
+calls `on` is the destination. Use the same event name and namespace on both ends.
 
 ## Listening From a Module
 
-Modules created with `kozz-module-maker` expose an `on` method:
+Add the subscription to your module from the [self-hosting guide](../../self-hosting/setup.mdx),
+where `app` is the value returned by `createModule`:
 
 ```ts
-const listener = myModule.on('chat_ready', 'kozz-baileys', payload => {
-  console.log('Boundary is ready', payload);
+const subscription = app.on('chat_ready', 'kozz-zapo', () => {
+  console.log('WhatsApp ready');
 });
 ```
 
-Arguments:
-
-- first argument: event name;
-- second argument: source boundary or module name;
-- third argument: callback.
-
-The call returns an object with:
-
-```ts
-{
-  eventId: string;
-  revoke: () => void;
-}
-```
-
-You can revoke the listener:
-
-```ts
-listener.revoke();
-```
+`subscription.revoke()` removes the local callback. Avoid subscribing to
+the same event name from multiple sources in a module: the SDK groups callbacks by name.
 
 ## Emitting From a Boundary
 
-Boundaries created with `kozz-boundary-maker` can emit forwardable events:
-
-```ts
-boundary.emitForwardableEvent('chat_ready', {
-  ready: true,
-});
-```
-
-The boundary sends this to the gateway as a `forward_event`. The gateway then forwards it to every matching listener.
-
-`kozz-boundary-maker` also has helpers for common group events:
-
-```ts
-boundary.emitUserJoinedGroup(payload);
-boundary.emitUserLeftGroup(payload);
-```
-
-These emit `user_joined_group` and `user_left_group`.
+`boundary.emitForwardableEvent('example_ready', { ready: true })` publishes a
+custom event. See the [boundary events reference](../../Boundaries/ForwardableEvents.mdx)
+for ZAPO events and group helpers.
 
 ## Emitting From a Module
 
-Modules do not currently expose a high-level `emitForwardableEvent` helper in `kozz-module-maker`. If you need module-originated forwarded events, use the underlying socket:
+In self-hosting, a module can publish through the SDK socket. On the receiver,
+use `receiver.on('example_ready', 'provider', callback)` if the sender is named
+`provider`. Register both modules before publishing:
 
 ```ts
-myModule.socket.emit('forward_event', {
-  eventName: 'my_custom_event',
-  payload: {
-    value: 123,
-  },
-});
-```
-
-Other modules can listen to it using the source module name:
-
-```ts
-otherModule.on('my_custom_event', 'my-module-name', payload => {
-  console.log(payload.value);
+provider.socket.emit('forward_event', {
+  eventName: 'example_ready',
+  payload: { ready: true },
 });
 ```
 
 ## Historical Baileys Events
 
-New boundaries should prefer descriptive event names such as `chat_ready` and `reconnecting`.
-
-The historical `kozz-baileys` boundary emitted a lifecycle event and a chat ordering event:
-
 ### `kozz-iwac`
 
-Emitted when the WhatsApp lifecycle state changes. The payload is one of:
-
-- `qr_code`
-- `chat_ready`
-- `reconnecting`
-
-```ts
-myModule.on('kozz-iwac', 'kozz-baileys', event => {
-  if (event === 'chat_ready') {
-    console.log('WhatsApp is ready');
-  }
-});
-```
+Baileys used this event for connection changes. In ZAPO, query `chat_status`
+for current state or listen for `chat_ready` to detect readiness.
 
 ### `chat_order_move_to_top`
 
-Emitted after a message is saved and the chat should move to the top of a UI list.
-
-```ts
-myModule.on('chat_order_move_to_top', 'kozz-baileys', chatId => {
-  console.log('Chat moved to top', chatId);
-});
-```
+This event belongs to the [historical reference](../../Boundaries/Baileys.mdx).
 
 ## Gateway Chat Events
 
-The gateway also forwards some explicit chat event messages emitted to it:
-
-- `chat_react_message`
-- `chat_edit_message`
-- `postman_debug`
-
-These are routed with the event name above and the original payload.
+Forwarded events are not messages and are not the Automate WebSocket. See the
+[Automate API](../../connect/automate.mdx#api) for events exposed by the managed service.
 
 ## Wildcard Sources
 
-Some gateway-side forwarding paths support `*` as a listener source. This means "receive this event regardless of source".
-
-```ts
-myModule.on('chat_react_message', '*', payload => {
-  console.log(payload);
-});
-```
-
-Prefer specific source names when possible. Wildcards are useful for dashboards or monitoring modules.
+Use the exact source name. `'*'` is not a subscription to all boundaries.
 
 ## Reconnect Behavior
 
-`kozz-module-maker` stores registered listeners in memory and re-sends `event_forward_request` after the module socket reconnects.
-
-This means normal temporary disconnects should not require manual re-registration.
+The SDK resends subscriptions on reconnect, but missed events are not replayed.
+Query a status resource after registration rather than relying on an event
+that may have happened before subscribing.
 
 ## Event Forwarding vs Message Proxy
 
-Use event forwarding for low-volume named events:
-
-```ts
-myModule.on('chat_ready', 'kozz-baileys', callback);
-```
-
-Use a proxy for message streams:
-
-```ts
-createModule({
-  name: 'logger',
-  address: 'ws://localhost:4521',
-  proxy: {
-    source: 'kozz-baileys/*',
-    onMessage: requester => {
-      console.log(requester.message.body);
-    },
-  },
-});
-```
-
-Event forwarding does not replace proxies. It is a targeted event notification mechanism, while proxies are for chat message traffic.
+Use an event for a change in state, a [proxy](../Proxies/Proxies.mdx) to watch
+messages, and a [resource](../Resources/resources.mdx) to fetch data.
 
 ## Current Limitations
 
-- Boundary events are the most mature path.
-- Module-originated events require using `module.socket.emit('forward_event', ...)`.
-- Listener revocation is available through the object returned by `module.on(...)`.
-- Event payloads are not schema-validated by the gateway; source and destination services should agree on payload shape.
+The gateway does not validate the event payload schema. Do not log sensitive payloads.

@@ -4,16 +4,17 @@ import { Color } from "@site/src/components/ColorText";
 
 <Color color="blue">!módulo</Color> <Color color="green">método</Color> <Color color="purple">argumento imediato</Color> <Color color="brown">--nome valor</Color>
 
-- Comece com `!` ou `/`, conforme a configuração.
+- Comece com `!` ou `/`.
 - A primeira palavra é o módulo. A segunda, antes de qualquer argumento nomeado, é o método.
-- O texto depois do método e antes do primeiro `--nome` é o argumento imediato (`immediateArg`). Método e argumento imediato compõem `query`.
-- Use `--nome valor` para argumentos nomeados. O parser tenta ler o valor como booleano ou número; caso contrário, mantém texto. Sem valor, o argumento vale `true`.
+- O texto depois do método e antes do primeiro `--nome` é o argumento imediato (`immediateArg`). Use `!test default texto livre` para enviar texto ao método `default`.
+- `query` combina método e argumento imediato, mas omite o nome `default`. Sem texto após `default`, `query` é `""`; se não houver argumento imediato, `immediateArg` é `null`.
+- Use `--nome valor` para argumentos nomeados, não `--nome=valor`. O parser reconhece `true` e `false` e converte valores numéricos (`007` vira `7`). Sem valor, a opção vale `true`. Não use aspas para agrupar nomes com espaços: as aspas fariam parte do valor.
 
 | Comando | Módulo | Método | `immediateArg` | `query` | Argumento nomeado |
 | --- | --- | --- | --- | --- | --- |
-| `!test` | `test` | `default` | — | — | — |
-| `!test 20` | `test` | `20` | — | `20` | — |
-| `!test --hasArgs` | `test` | `default` | — | — | `hasArgs: true` |
-| `!test foo --amount 30` | `test` | `foo` | — | `foo` | `amount: 30` |
-| `!test foo --name Ana Silva` | `test` | `foo` | — | `foo` | `name: "Ana Silva"` |
+| `!test` | `test` | `default` | `null` | `""` | — |
+| `!test 20` | `test` | `20` | `null` | `20` | — |
+| `!test --hasArgs` | `test` | `default` | `null` | `""` | `hasArgs: true` |
+| `!test foo --amount 30` | `test` | `foo` | `null` | `foo` | `amount: 30` |
+| `!test foo --name Ana Silva` | `test` | `foo` | `null` | `foo` | `name: "Ana Silva"` |
 | `!test foo texto livre --name Ana Silva` | `test` | `foo` | `texto livre` | `foo texto livre` | `name: "Ana Silva"` |

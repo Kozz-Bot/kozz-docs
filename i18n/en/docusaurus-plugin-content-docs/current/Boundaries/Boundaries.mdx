@@ -41,8 +41,9 @@ import createBoundary from 'kozz-boundary-maker';
 const boundary = createBoundary({
   url: process.env.GATEWAY_URL ?? 'ws://localhost:4521',
   socketPath: process.env.SOCKET_PATH,
-  chatPlatform: 'MyPlatform',
+  chatPlatform: 'other',
   name: process.env.BOUNDARY_NAME ?? 'my-boundary',
+  namespace: 'local',
 });
 
 boundary.handleReplyWithText((payload, companion, body) => {

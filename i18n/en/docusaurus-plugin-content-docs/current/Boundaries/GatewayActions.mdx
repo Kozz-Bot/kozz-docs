@@ -8,6 +8,9 @@ Boundaries receive gateway actions when modules ask to send, reply, react or del
 
 `kozz-boundary-maker` exposes handler registration helpers for those actions. The boundary implementation should translate each payload into platform SDK calls.
 
+In these examples, `platform` stands for your SDK adapter, not a Kozz API.
+If the adapter is asynchronous, catch rejected promises in the callback.
+
 ## Reply With Text
 
 ```ts
@@ -52,12 +55,14 @@ Some platforms do not have native stickers. In that case, the boundary can eithe
 ```ts
 boundary.handleSendMessage((payload, companion, body) => {
   platform.sendText(payload.chatId, body, {
+    quotedMessageId: payload.quoteId,
     mentions: companion.mentions,
   });
 });
 ```
 
-This is used when a module sends a message to a chat without replying to a specific incoming message.
+Use it to send a message to a chat. If the request includes `quoteId` and the
+platform supports quoting, preserve that ID, as ZAPO does.
 
 ## Send Message With Media
 
@@ -65,6 +70,7 @@ This is used when a module sends a message to a chat without replying to a speci
 boundary.handleSendMessageWithMedia((payload, companion, caption) => {
   platform.sendMedia(payload.chatId, payload.media, {
     caption,
+    quotedMessageId: payload.quoteId,
     mentions: companion.mentions,
   });
 });
@@ -76,6 +82,7 @@ boundary.handleSendMessageWithMedia((payload, companion, caption) => {
 boundary.handleSendMessageWithSticker((payload, companion, caption) => {
   platform.sendSticker(payload.chatId, payload.media, {
     caption,
+    quotedMessageId: payload.quoteId,
     mentions: companion.mentions,
   });
 });

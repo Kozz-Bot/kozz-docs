@@ -6,39 +6,19 @@ import { Color } from "@site/src/components/ColorText";
 
 # Command parsing
 
-Here is the crude structure of a command
+<Color color="blue">!module</Color> <Color color="green">method</Color> <Color color="purple">immediate argument</Color> <Color color="brown">--name value</Color>
 
----
+- Start with `!` or `/`.
+- The first word is the module. The second, before any named arguments, is the method.
+- Text after the method and before the first `--name` is the immediate argument (`immediateArg`). Use `!test default free text` to pass text to `default`.
+- `query` combines the method and immediate argument but omits the method name `default`. Without text after `default`, `query` is `""`; with no immediate argument, `immediateArg` is `null`.
+- Use `--name value` for named arguments, not `--name=value`. The parser recognizes `true` and `false` and converts numeric values (`007` becomes `7`). An option with no value is `true`. Do not quote names containing spaces: the quotation marks would become part of the value.
 
-<Color color="blue">!module</Color> <Color color="green">method</Color> <Color color="purple">
-  immediateArg
-</Color> <Color color="brown">--argName1 argValue1</Color> <Color color="orange">
-  --argName2 argValue2
-</Color> ...
-
----
-
-The commands are parsed according to the following rules:
-
-- Starts with `!` or `/` (easyly reconfigurable)
-- First word is the module
-- Second word is the method
-- Consider the rest as Immediate Argument until reach a named argument
-- Method + Immediate Argument is equal to Query
-- Named arguments are parsed as `--name value`
-  - Try to parse the value as boolean or number. If not, use it as strings.
-    - Example: `--arg 20` turns into the number `20`, `--arg true` turns into the boolean `true`
-  - If the name is provided without a value, it considers the value to be `true`
-    - Example: `!test --foo` => the arg `foo` has value of `true`
-  - There may be any amount of named args.
-
-The table below can help you to understand how the args are parsed
-
-| Command                                 | Module                           | Method                               | Immediate Arg    | Query             | ArgName | Arg Value  |
-| --------------------------------------- | -------------------------------- | ------------------------------------ | ---------------- | -----             | ------- | ---------- |
-| !test                                   | <Color color="blue">test</Color> | <Color color="green">default</Color> | null             | null              | null    | null       |
-| !test 20                                | <Color color="blue">test</Color> | <Color color="green">20</Color>      | null             | 20                | null    | null       |
-| !test --hasArgs                         | <Color color="blue">test</Color> | <Color color="green">default</Color> | null             | null              | hasArgs | true       |
-| !test foo --amount 30                   | <Color color="blue">test</Color> | <Color color="green">foo</Color>     | null             | foo               | amount  | 30         |
-| !test foo --name John Doe               | <Color color="blue">test</Color> | <Color color="green">foo</Color>     | null             | foo               | name    | "John Doe" |
-| !test foo search the web--name John Doe | <Color color="blue">test</Color> | <Color color="green">foo</Color>     | "search the web" | foo search the web| name    | "John Doe" |
+| Command | Module | Method | `immediateArg` | `query` | Named argument |
+| --- | --- | --- | --- | --- | --- |
+| `!test` | `test` | `default` | `null` | `""` | — |
+| `!test 20` | `test` | `20` | `null` | `20` | — |
+| `!test --hasArgs` | `test` | `default` | `null` | `""` | `hasArgs: true` |
+| `!test foo --amount 30` | `test` | `foo` | `null` | `foo` | `amount: 30` |
+| `!test foo --name Ana Silva` | `test` | `foo` | `null` | `foo` | `name: "Ana Silva"` |
+| `!test foo free text --name Ana Silva` | `test` | `foo` | `free text` | `foo free text` | `name: "Ana Silva"` |

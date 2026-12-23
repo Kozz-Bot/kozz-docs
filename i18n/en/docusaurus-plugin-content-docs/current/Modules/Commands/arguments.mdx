@@ -7,12 +7,13 @@ sidebar_position: 3
 The arguents are also checked when someone types a command in the chat. You can define the arguments for a command using the following syntax:
 
 ```typescript
+import { createMethod, createModule } from 'kozz-module-maker';
+
 const defaultMethod = createMethod(
   "default",
   (requester, args) => {
     requester.reply(`The double of ${args.myNumber} is ${args.myNumber * 2}`);
   },
-  // second object defines the args and their type
   {
     myNumber: "number",
   }
@@ -21,6 +22,7 @@ const defaultMethod = createMethod(
 const myModule = createModule({
   name: "test",
   address: "http://127.0.0.1:4521",
+  namespace: 'local',
   commands: {
     boundariesToHandle: ["*"],
     methods: {
@@ -32,7 +34,10 @@ const myModule = createModule({
 
 The third argument for the `createMethod` function will define how the arguments of the command must be structured for the command to run. If the arguments in the command are not defined how the method specifies, the command won't run. Not only the existence of the arguments are checked but also their types.
 
-[TODO]: Create a fallback specifically for when the arguments are invalid.
+With the [self-hosted gateway](../../self-hosting/setup.mdx), send `!test --myNumber 4`
+to get `The double of 4 is 8`. `!test --myNumber four` does not run the method.
+The schema validates named arguments only; inside a command, read
+`requester.rawCommand?.immediateArg` to validate free text.
 
 ## Arguments definition
 
