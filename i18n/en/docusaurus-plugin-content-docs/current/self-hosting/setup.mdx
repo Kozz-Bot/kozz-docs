@@ -1,0 +1,151 @@
+---
+title: Self-host Kozz with ZAPO
+slug: /setup/
+---
+
+# Self-host Kozz with ZAPO
+
+This guide starts a gateway, connects a WhatsApp account through the ZAPO
+boundary, and registers a module that responds to `!ping`. It installs the
+**framework**, not the managed [Kozz Connect](../connect/index.mdx) service.
+
+Use Linux, Node.js 24 with npm, Git, OpenSSL, and `flock` (util-linux). If npm
+needs to compile native extensions, install Python 3 and build tools (on
+Debian/Ubuntu: `build-essential pkg-config libsecret-1-dev`). Have a phone with a
+test WhatsApp account ready for the first pairing.
+
+## 1. Install the packages {#1-instale-os-pacotes}
+
+Create a private directory. Keep all five repositories next to each other with
+these names: the `file:../kozz-*` dependencies use those local paths.
+
+```bash
+umask 077
+mkdir -m 700 "$HOME/kozz-local"
+cd "$HOME/kozz-local"
+git clone https://github.com/Kozz-Bot/kozz-types.git
+git clone https://github.com/Kozz-Bot/kozz-boundary-maker.git
+git clone https://github.com/Kozz-Bot/kozz-module-maker.git
+git clone https://github.com/Kozz-Bot/Kozz-Gateway.git kozz-gw
+git clone https://github.com/Kozz-Bot/kozz-zapo.git
+
+(cd kozz-types && npm ci && npm exec -- tsc && npm exec -- link-module-alias)
+(cd kozz-boundary-maker && npm ci && npm run build)
+(cd kozz-module-maker && npm ci && npm run build)
+(cd kozz-gw && npm install && npm run build)
+(cd kozz-zapo && npm ci && npm run build)
+```
+
+The gateway uses `npm install` because npm 11 may need to update the published
+lockfile. Do not replace local dependencies with versions from npm. To reproduce
+a working installation, record each package's commit and keep the resulting
+gateway lockfile.
+
+## 2. Set up keys and start the gateway {#2-configure-as-chaves-e-suba-o-gateway}
+
+Run the gateway on the same host on a private network. By default, it opens
+`4521` for services and `3878` for the gateway API and panel. Restrict both
+ports in your firewall, including IPv6. Using a loopback URL in the clients
+below does **not** restrict the interfaces the gateway listens on.
+
+```bash
+cd "$HOME/kozz-local/kozz-gw"
+umask 077
+sh scripts/generate_key_pair.sh
+install -d -m 700 ../kozz-zapo/keys ../kozz-local-bot/keys
+install -m 600 keys/privatekey.pem ../kozz-zapo/keys/privatekey.pem
+install -m 600 keys/privatekey.pem ../kozz-local-bot/keys/privatekey.pem
+GATEWAY_PORT=4521 GATEWAY_PANEL_PORT=3878 npm start
+```
+
+Generate the keys **once** for a new installation. The script overwrites existing
+keys in that directory. The gateway reads `keys/publickey.pem` to verify service
+registration and generates `keys/api_key.txt` for its own API. Do not publish
+`keys/` or use that API key for Kozz Automate.
+
+## 3. Pair WhatsApp {#3-pareie-o-whatsapp}
+
+In another terminal, create the session directory and `.env` file once:
+
+```bash
+cd "$HOME/kozz-local/kozz-zapo"
+umask 077
+mkdir -m 700 state
+cat > .env <<'EOF'
+GATEWAY_URL=ws://127.0.0.1:4521
+BOUNDARY_NAME=kozz-zapo
+BOUNDARY_NAMESPACE=local
+ZAPO_SESSION_ID=local
+ZAPO_AUTH_DB=./state/zapo-auth.sqlite
+ZAPO_MEDIA_DIR=./state/media
+ZAPO_LOG_LEVEL=warn
+EOF
+npm start
+```
+
+On your phone, open **Linked devices → Link a device** and scan the QR code
+in the terminal. If it expires, scan the next one. Treat the QR code and pairing
+logs as private data. The `connection: open` log alone does not confirm readiness:
+ZAPO's `chat_status` resource must report `connected`, `registered`, and `ready`
+as true, with no QR code pending.
+
+## 4. Test with `!ping` {#4-teste-com-ping}
+
+In a third terminal, create the test module. The `require` loads the built
+package from the neighboring directory; you do not need to install another copy.
+
+```bash
+cd "$HOME/kozz-local/kozz-local-bot"
+cat > ping.cjs <<'EOF'
+const { createMethod, createModule } = require('../kozz-module-maker');
+
+const moduleInstance = createModule({
+  name: 'ping',
+  namespace: 'local',
+  address: 'ws://127.0.0.1:4521',
+  commands: {
+    boundariesToHandle: ['kozz-zapo'],
+    methods: createMethod('default', requester => requester.reply('pong!')),
+  },
+});
+
+moduleInstance.socket.on('introduction_ack', async ({ success, error }) => {
+  if (!success) return console.error('Module registration failed:', error);
+  try {
+    const { response: { connected, registered, ready, hasQr } } =
+      await moduleInstance.ask.boundary('kozz-zapo', 'chat_status');
+    console.log({ connected, registered, ready, hasQr });
+  } catch {
+    console.error('Could not check ZAPO status. Check the gateway and the boundary.');
+  }
+});
+EOF
+node ping.cjs
+```
+
+Once `ready: true` and `hasQr: false`, send `!ping` from a different account to
+your test WhatsApp number. You should see `pong!` in the same conversation. If
+there is no reply, check that all three processes are still running and use the
+same gateway port, and that the module and boundary agree on the namespace
+(`local`) and the boundary name (`kozz-zapo`). Start each service from the
+directory shown so it can find its keys and configuration files.
+
+## Restart without losing the session {#reinicie-sem-perder-a-sessão}
+
+Stop ZAPO with `Ctrl+C`, wait for it to exit, and run `npm start` from the same
+directory. Preserve `ZAPO_SESSION_ID`, `.env`, `keys/`, and `state/`. A valid
+session resumes without a new QR code. Check the status and repeat `!ping`.
+To see the status again, restart the test module after restarting ZAPO.
+
+Do not run two ZAPO processes against the same session directory. To back up or
+move the session, stop ZAPO and copy the **entire** data directory, including any
+sidecar files beside the SQLite database. Restrict access to the backup. Do not
+delete the database to fix connection problems. If the phone unlinked the
+device, keep a copy of the database before pairing again.
+
+See the [ZAPO repository](https://github.com/Kozz-Bot/kozz-zapo) and learn how to
+[create commands](../Modules/Commands/commands.mdx). The
+[Baileys boundary](../Boundaries/Baileys.mdx) and the
+[old WhatsApp scaffold](https://github.com/Kozz-Bot/kozz-whatsapp-bot-scaffold)
+are historical references, not alternatives for this guide. The Kozz protocol
+still uses the legacy `platform: 'Baileys'` value with ZAPO.

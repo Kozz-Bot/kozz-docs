@@ -1,0 +1,226 @@
+---
+sidebar_position: 4
+---
+
+# Resources
+
+Modules request data from each other through the gateway. The examples with `kozz-baileys` and `@c.us` are legacy. Use [ZAPO](../../self-hosting/setup.mdx) for new installations and prefer IDs from the source conversation.
+
+Let's create a module that gets the url of your profile picture:
+
+```typescript
+//Substitute this for your phone number:
+const yourNumberWithCountryCode = [REDACTED];
+const contactId = `${yourNumberWithCountryCode}@c.us`;
+
+const myModule = createModule({
+  name: "MyModule",
+  address: "http://127.0.0.1:4521",
+});
+
+myModule.ask
+  .boundary("kozz-baileys", "contact_profile_pic", {
+    id: contactId,
+  })
+  .then(({ response }) => {
+    console.log(response);
+  });
+```
+
+## Managing Resources Inside Modules
+
+You can insert resources into any Module using the `module.resources.upsertResource` method:
+
+```typescript
+//Substitute this for your phone number:
+const yourNumberWithCountryCode = [REDACTED];
+const contactId = `${yourNumberWithCountryCode}@c.us`;
+
+const myModule = createModule({
+  name: "MyModule",
+  address: `http://127.0.0.1:4521`,
+}).resources.upsertResource(
+  "MyMessage",
+  () => "Hello from Kozz-Bot!" // Resource getter function
+);
+
+const myOtherModule = createModule({
+  name: "MyOtherModule",
+  address: `http://127.0.0.1:4521`,
+});
+
+setTimeout(() => {
+  myOtherModule.ask.handler("MyModule", "MyMessage").then(({ response }) => {
+    // response is "Hello from Kozz-Bot!"
+    myOtherModule.sendMessage(contactId, "kozz-baileys", response);
+  });
+}, 1000);
+```
+
+The `MyOtherModule` will request `MyModule` for the resource `MyMessage`. When `MyModule` receives the request it will run the `ResourceGetterFuntion` which in this case is `() => "Hello from Kozz-Bot!"`. The return of this function will be passed to `MyOtherModule` as the resource it asked for. It is then used as the body of a message to yourself
+
+_Note:_ The setTimeout was used to ensure both modules have time to authenticate with the gateway before the resource was asked, similar on how you need to await a promise.
+
+## How Arguments Work When Asking Resources
+
+You can specify any object to be sent with the request for a given resource. The object will be inserted in the `ResourceGetter` function.
+
+```typescript
+const yourNumberWithCountryCode = [REDACTED];
+const contactId = `${yourNumberWithCountryCode}@c.us`;
+
+const myModule = createModule({
+  name: "MyModule",
+  address: `http://127.0.0.1:4521`,
+}).resources.upsertResource(
+  "Double",
+  // retrieve argument
+  ({ number }) => `The double of ${number} is ${number * 2}`
+);
+
+const myOtherModule = createModule({
+  name: "MyOtherModule",
+  address: `http://127.0.0.1:4521`,
+});
+
+setTimeout(() => {
+  myOtherModule.ask.handler("MyModule", "Double",
+    // send argument
+    { number: 10 })
+    .then(({ response }) => {
+      // response is "The double of 10 is 20"
+      myOtherModule.sendMessage(contactId, "kozz-baileys", response);
+    });
+}, 1000);
+```
+
+## Asking Resources From Command Handlers
+
+You can ask a resource from inside a command handler. You can either use `module.ask` or `requester.ask`, both of them point to the same methods inside the lib:
+
+```typescript
+const yourNumberWithCountryCode = [REDACTED];
+const contactId = `${yourNumberWithCountryCode}@c.us`;
+
+const myModule = createModule({
+  name: "MyModule",
+  address: `http://127.0.0.1:4521`,
+}).resources.upsertResource(
+  "Double",
+  ({ number }) => `The double of ${number} is ${number * 2}`
+);
+
+// Defining the arguments of the command
+const doublerNumberCommandArgs = {
+  number: "number",
+};
+
+// Defining the command itself
+const doubleNumberCommand = createMethod(
+  "default",
+  async (requester, { number }) => {
+    // Asking "MyModule" for the "Double" resource and providin the "number" argument
+    const { response } = await requester.ask.handler("MyModule", "Double", {
+      number,
+    });
+    requester.reply(response);
+  },
+  doubleNumberCommandArgs
+);
+
+const myOtherModule = createModule({
+  name: "doubler",
+  address: `http://127.0.0.1:4521`,
+  commands: {
+    boundariesToHandle: ["*"],
+    methods: {
+      ...doubleNumberCommand,
+    },
+  },
+});
+```
+
+Type `!doubler --number 10` and you shall see the bot replying with `The double of 10 is 20`.
+
+## Historical Baileys Boundary Resources
+
+The `kozz-baileys` boundary exposed resources that let modules reuse the boundary's stored chat state.
+
+Its resources included:
+
+- `contact_profile_pic`
+- `group_chat_info`
+- `group_admin_list`
+- `unread_count`
+- `chat_details`
+- `contact_info`
+- `lid_from_jid`
+- `jid_from_lid`
+- `chat_order`
+- `chat_status`
+- `all_groups`
+- `all_private_chats`
+- `recent_chat_messages`
+
+### Recent Chat Messages
+
+`recent_chat_messages` returns recent messages from one chat, ordered from oldest to newest within the requested window.
+
+```typescript
+const { response } = await requester.ask.boundary(
+  requester.message.boundaryName,
+  "recent_chat_messages",
+  {
+    chatId: requester.message.to,
+    limit: 200,
+    excludeMessageId: requester.message.id,
+  }
+);
+```
+
+Arguments:
+
+- `chatId`: the WhatsApp chat ID to read.
+- `limit`: number of recent messages to return. The boundary clamps it between `1` and `1000`.
+- `excludeMessageId`: optional message ID to omit from the response, usually the command message itself.
+
+The resource returns lightweight message data: author, timestamp, body, media presence and contact display name. It does not return raw WhatsApp payloads or media bodies.
+
+### LID Mapping
+
+Use `lid_from_jid` and `jid_from_lid` when a module needs to consolidate
+WhatsApp phone-number JIDs and LID JIDs.
+
+```typescript
+const { response } = await requester.ask.boundary(
+  requester.message.boundaryName,
+  "lid_from_jid",
+  {
+    id: "5511999999999@s.whatsapp.net",
+  }
+);
+```
+
+`response.lid` is the known `@lid` value or `null`.
+
+```typescript
+const { response } = await requester.ask.boundary(
+  requester.message.boundaryName,
+  "jid_from_lid",
+  {
+    id: "123456789@lid",
+  }
+);
+```
+
+`response.jid` is the known `@s.whatsapp.net` value or `null`.
+
+### Privacy Rule
+
+When a module asks for chat history, always use the current command message as the source of `chatId`.
+
+```typescript
+chatId: requester.message.to
+```
+
+Do not let users, external APIs or LLM tool calls provide arbitrary chat IDs. This prevents context from one chat leaking into another.

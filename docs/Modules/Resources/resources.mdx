@@ -1,12 +1,9 @@
----
-sidebar_position: 4
----
+# Recursos
 
-# Resources
-
-The modules can request information from each other using an HTTP-ish API.
-
-Let's create a module that gets the url of your profile picture:
+Módulos pedem dados uns aos outros ou à boundary por meio do gateway. O primeiro
+exemplo ilustra uma consulta de foto de perfil. Os trechos que mencionam
+`kozz-baileys` e `@c.us` são legados; em instalações novas, use a
+[ZAPO](../../self-hosting/setup.mdx) e prefira os IDs da conversa de origem.
 
 ```typescript
 //Substitute this for your phone number:
@@ -27,9 +24,12 @@ myModule.ask
   });
 ```
 
-## Managing Resources Inside Modules
+## Registrar recursos em módulos
 
-You can insert resources into any Module using the `module.resources.upsertResource` method:
+Use `module.resources.upsertResource`. Neste exemplo, `MyOtherModule` pede
+`MyMessage` a `MyModule`. O gateway repassa o retorno do getter, e o módulo usa
+esse retorno como texto de uma mensagem. O `setTimeout` ilustra a espera do
+exemplo; em código real, aguarde o registro dos serviços.
 
 ```typescript
 //Substitute this for your phone number:
@@ -57,13 +57,9 @@ setTimeout(() => {
 }, 1000);
 ```
 
-The `MyOtherModule` will request `MyModule` for the resource `MyMessage`. When `MyModule` receives the request it will run the `ResourceGetterFuntion` which in this case is `() => "Hello from Kozz-Bot!"`. The return of this function will be passed to `MyOtherModule` as the resource it asked for. It is then used as the body of a message to yourself
+## Passar argumentos
 
-_Note:_ The setTimeout was used to ensure both modules have time to authenticate with the gateway before the resource was asked, similar on how you need to await a promise.
-
-## How Arguments Work When Asking Resources
-
-You can specify any object to be sent with the request for a given resource. The object will be inserted in the `ResourceGetter` function.
+O objeto enviado na consulta é recebido pelo getter:
 
 ```typescript
 const yourNumberWithCountryCode = [REDACTED];
@@ -84,7 +80,7 @@ const myOtherModule = createModule({
 });
 
 setTimeout(() => {
-  myOtherModule.ask.handler("MyModule", "Double", 
+  myOtherModule.ask.handler("MyModule", "Double",
     // send argument
     { number: 10 })
     .then(({ response }) => {
@@ -94,9 +90,10 @@ setTimeout(() => {
 }, 1000);
 ```
 
-## Asking Resources From Command Handlers
+## Consultar dentro de um comando
 
-You can ask a resource from inside a command handler. You can either use `module.ask` or `requester.ask`, both of them point to the same methods inside the lib:
+Use `requester.ask` ou `module.ask`. Envie `!doubler --number 10` para exercitar
+o recurso `Double` do exemplo:
 
 ```typescript
 const yourNumberWithCountryCode = [REDACTED];
@@ -140,31 +137,19 @@ const myOtherModule = createModule({
 });
 ```
 
-Type `!doubler --number 10` and you shall see the bot replying with `The double of 10 is 20`.
+## Recursos históricos do WhatsApp
 
-## Common Baileys Boundary Resources
+A boundary Baileys expunha `contact_profile_pic`, `group_chat_info`,
+`group_admin_list`, `unread_count`, `chat_details`, `contact_info`, `lid_from_jid`,
+`jid_from_lid`, `chat_order`, `chat_status`, `all_groups`, `all_private_chats` e
+`recent_chat_messages`. Para novos módulos, confira a versão em uso da boundary.
 
-The `kozz-baileys` boundary exposes resources that let modules reuse chat state already stored by the boundary instead of keeping their own duplicated cache.
+### Mensagens recentes
 
-Current resources include:
-
-- `contact_profile_pic`
-- `group_chat_info`
-- `group_admin_list`
-- `unread_count`
-- `chat_details`
-- `contact_info`
-- `lid_from_jid`
-- `jid_from_lid`
-- `chat_order`
-- `chat_status`
-- `all_groups`
-- `all_private_chats`
-- `recent_chat_messages`
-
-### Recent Chat Messages
-
-`recent_chat_messages` returns recent messages from one chat, ordered from oldest to newest within the requested window.
+O exemplo consulta uma janela do chat em ordem cronológica. Na implementação
+legada, `limit` ficava entre `1` e `1000`, e `excludeMessageId` podia omitir a
+mensagem do próprio comando. A consulta trazia campos como autor, horário,
+texto e presença de mídia, não a mídia ou o payload bruto.
 
 ```typescript
 const { response } = await requester.ask.boundary(
@@ -178,18 +163,10 @@ const { response } = await requester.ask.boundary(
 );
 ```
 
-Arguments:
+### Mapeamento LID
 
-- `chatId`: the WhatsApp chat ID to read.
-- `limit`: number of recent messages to return. The boundary clamps it between `1` and `1000`.
-- `excludeMessageId`: optional message ID to omit from the response, usually the command message itself.
-
-The resource returns lightweight message data: author, timestamp, body, media presence and contact display name. It does not return raw WhatsApp payloads or media bodies.
-
-### LID Mapping
-
-Use `lid_from_jid` and `jid_from_lid` when a module needs to consolidate
-WhatsApp phone-number JIDs and LID JIDs.
+Ao contar ou agrupar contatos, consolide JIDs de telefone e LIDs quando houver
+um mapeamento. `response.lid` contém o LID conhecido ou `null`:
 
 ```typescript
 const { response } = await requester.ask.boundary(
@@ -201,7 +178,7 @@ const { response } = await requester.ask.boundary(
 );
 ```
 
-`response.lid` is the known `@lid` value or `null`.
+`response.jid` contém o JID de telefone conhecido ou `null`:
 
 ```typescript
 const { response } = await requester.ask.boundary(
@@ -213,14 +190,11 @@ const { response } = await requester.ask.boundary(
 );
 ```
 
-`response.jid` is the known `@s.whatsapp.net` value or `null`.
+### Privacidade
 
-### Privacy Rule
-
-When a module asks for chat history, always use the current command message as the source of `chatId`.
+Derive o chat e a boundary da mensagem atual. Não aceite IDs arbitrários de
+usuários, APIs externas ou ferramentas de IA para ler outro chat.
 
 ```typescript
 chatId: requester.message.to
 ```
-
-Do not let users, external APIs or LLM tool calls provide arbitrary chat IDs. This prevents context from one chat leaking into another.

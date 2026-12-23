@@ -1,14 +1,10 @@
----
-sidebar_position: 2
----
+# Ações do gateway
 
-# Gateway Actions
+Quando um módulo pede para enviar, responder, reagir ou excluir uma mensagem,
+a boundary recebe a ação. Use os handlers de `kozz-boundary-maker` para traduzir
+cada pedido em uma chamada ao SDK da plataforma.
 
-Boundaries receive gateway actions when modules ask to send, reply, react or delete messages.
-
-`kozz-boundary-maker` exposes handler registration helpers for those actions. The boundary implementation should translate each payload into platform SDK calls.
-
-## Reply With Text
+## Responder com texto
 
 ```ts
 boundary.handleReplyWithText((payload, companion, body) => {
@@ -19,9 +15,9 @@ boundary.handleReplyWithText((payload, companion, body) => {
 });
 ```
 
-Use this for command replies that should quote the original message when the platform supports it.
+Use para respostas que citam a mensagem original, se a plataforma permitir.
 
-## Reply With Media
+## Responder com mídia
 
 ```ts
 boundary.handleReplyWithMedia((payload, companion, caption) => {
@@ -33,7 +29,7 @@ boundary.handleReplyWithMedia((payload, companion, caption) => {
 });
 ```
 
-## Reply With Sticker
+## Responder com figurinha
 
 ```ts
 boundary.handleReplyWithSticker((payload, companion, caption) => {
@@ -45,9 +41,10 @@ boundary.handleReplyWithSticker((payload, companion, caption) => {
 });
 ```
 
-Some platforms do not have native stickers. In that case, the boundary can either convert the media to the closest supported format or ignore the action with a warning.
+Se a plataforma não oferecer figurinhas, converta para um formato compatível
+ou ignore a ação com um aviso.
 
-## Send Message
+## Enviar texto
 
 ```ts
 boundary.handleSendMessage((payload, companion, body) => {
@@ -57,9 +54,9 @@ boundary.handleSendMessage((payload, companion, body) => {
 });
 ```
 
-This is used when a module sends a message to a chat without replying to a specific incoming message.
+Use para enviar a uma conversa sem responder a uma mensagem específica.
 
-## Send Message With Media
+## Enviar mídia
 
 ```ts
 boundary.handleSendMessageWithMedia((payload, companion, caption) => {
@@ -70,7 +67,7 @@ boundary.handleSendMessageWithMedia((payload, companion, caption) => {
 });
 ```
 
-## Send Message With Sticker
+## Enviar figurinha
 
 ```ts
 boundary.handleSendMessageWithSticker((payload, companion, caption) => {
@@ -81,7 +78,7 @@ boundary.handleSendMessageWithSticker((payload, companion, caption) => {
 });
 ```
 
-## React to Message
+## Reagir a uma mensagem
 
 ```ts
 boundary.handleReactMessage(payload => {
@@ -89,9 +86,9 @@ boundary.handleReactMessage(payload => {
 });
 ```
 
-## Delete Message
+## Excluir uma mensagem
 
-The current helper name is misspelled for compatibility:
+O nome do helper mantém um erro de grafia por compatibilidade:
 
 ```ts
 boundary.hanldeDeleteMessage(payload => {
@@ -99,22 +96,14 @@ boundary.hanldeDeleteMessage(payload => {
 });
 ```
 
-## Payload Translation
+## Tradução do payload
 
-The boundary should handle these translation details:
+Converta a mídia para o formato da plataforma, use `companion.mentions` para
+menções e `payload.quoteId` para citações, preserve a legenda e respeite os
+limites do SDK. Trate falhas sem derrubar o processo.
 
-- converting Kozz media objects to the platform's upload format;
-- mapping mentions from `companion.mentions`;
-- quoting `payload.quoteId` when available;
-- preserving captions;
-- applying platform-specific constraints for stickers, audio and video;
-- handling failures without crashing the boundary process.
+## Comandos inline
 
-## Inline Commands
-
-Before action callbacks run, `kozz-boundary-maker` parses inline commands in the message body and returns:
-
-- `companion`: metadata such as mentions;
-- `body` or `caption`: final text after inline command processing.
-
-Boundary action handlers should use the parsed string passed to the callback instead of reading `payload.body` directly.
+Antes de chamar o handler, `kozz-boundary-maker` interpreta os comandos inline.
+O callback recebe `companion` com metadados e `body` ou `caption` com o texto
+final. Use o texto recebido pelo callback, não `payload.body` diretamente.

@@ -1,28 +1,13 @@
----
-sidebar_position: 5
----
+# Componentes de mensagem
 
-# Message Components
+Use JSX/TSX para escrever mensagens em componentes TypeScript. Isso permite
+reaproveitar helpers, usar props tipadas e renderizar listas e condições sem
+uma sintaxe especial de template. O fluxo `.kozz.md` é legado.
 
-Message templates are now written as JSX/TSX components. This replaces the older `.kozz.md` template files.
+## Configuração
 
-The old `templatePath`, `loadTemplates` and `requester.reply.withTemplate(...)` flow is considered legacy. Prefer regular TypeScript components rendered directly in replies.
-
-## Why TSX Components?
-
-TSX message components let you:
-
-- keep message rendering close to module code;
-- use TypeScript props for template data;
-- share helpers across messages;
-- render lists and conditionals with normal code;
-- avoid a custom markdown-like template syntax.
-
-## Setup
-
-`kozz-module-maker` exports a small JSX runtime and message formatting components.
-
-For projects compiled with Babel, configure React automatic runtime with `kozz-module-maker/dist` as the import source:
+`kozz-module-maker` oferece um runtime JSX e componentes de formatação. Em
+projetos com Babel, use o runtime automático de `kozz-module-maker/dist`:
 
 ```json title=".babelrc"
 {
@@ -39,7 +24,7 @@ For projects compiled with Babel, configure React automatic runtime with `kozz-m
 }
 ```
 
-In `tsconfig.json`, keep JSX syntax available to your build pipeline:
+Preserve a sintaxe JSX no `tsconfig.json` para a etapa de build:
 
 ```json title="tsconfig.json"
 {
@@ -49,11 +34,11 @@ In `tsconfig.json`, keep JSX syntax available to your build pipeline:
 }
 ```
 
-If you use another build tool, configure it to use the automatic JSX runtime from `kozz-module-maker/dist`.
+Para outras ferramentas de build, configure a mesma origem do runtime JSX.
 
-## Basic Message
+## Mensagem básica
 
-Create a component:
+Crie um componente:
 
 ```tsx title="src/messages.tsx"
 import { Bold, Line } from 'kozz-module-maker';
@@ -70,7 +55,7 @@ export const Greeting = ({ name }: { name: string }) => {
 };
 ```
 
-Use it inside a command:
+Use-o em um comando:
 
 ```tsx title="src/index.tsx"
 import { createMethod, createModule } from 'kozz-module-maker';
@@ -94,25 +79,19 @@ createModule({
 });
 ```
 
-Calling `!demo hello` replies with the rendered message.
+Envie `!demo hello` para receber a mensagem renderizada.
 
-## Formatting Components
+## Componentes de formatação
 
-`kozz-module-maker` currently exports these message components:
+- `Line`: linha com quebra ao final.
+- `Bold`, `Italic`, `Stroke`: negrito, itálico e tachado.
+- `Code`, `Monospace`: bloco monoespaçado e monoespaçado inline.
+- `Paragraph`: cabeçalho em negrito.
+- `ListItem`, `List`: item recuado e lista de textos.
+- `ForEach`: renderiza um componente para cada item.
+- `Render`: inclui o conteúdo quando a condição é verdadeira.
 
-- `Line`: renders one line and appends a line break.
-- `Bold`: renders bold text.
-- `Italic`: renders italic text.
-- `Stroke`: renders strikethrough text.
-- `Code`: renders a multi-line monospace block.
-- `Monospace`: renders inline monospace text.
-- `Paragraph`: renders a bold paragraph-like heading.
-- `ListItem`: renders an indented list item.
-- `List`: renders one or more list items from strings.
-- `ForEach`: renders a component for each item in an array.
-- `Render`: conditionally renders children.
-
-Example:
+Exemplo de ranking:
 
 ```tsx
 import { Bold, Code, ForEach, Line, ListItem, Render } from 'kozz-module-maker';
@@ -148,7 +127,7 @@ export const Ranking = ({ entries }: { entries: RankingEntry[] }) => {
 };
 ```
 
-For a simpler list:
+Para uma lista mais simples:
 
 ```tsx
 import { ForEach, ListItem } from 'kozz-module-maker';
@@ -163,19 +142,18 @@ export const Commands = ({ commands }: { commands: string[] }) => (
 );
 ```
 
-## Replying With Components
-
-Every text reply accepts rendered JSX:
+## Usar em respostas
 
 ```tsx
 requester.reply(<Greeting name="Ada" />);
 ```
 
-You can also send generated component text through other message APIs that accept a string body, because the JSX runtime resolves to text.
+O runtime gera texto, então o resultado também serve para outras APIs que
+aceitam corpo de mensagem como `string`.
 
-## Help Resources
+## Recurso de ajuda
 
-If your module exposes a `help` resource, the getter can return a component:
+Quando o módulo oferece `help`, o getter pode devolver um componente:
 
 ```tsx
 import { Bold, Line } from 'kozz-module-maker';
@@ -195,18 +173,18 @@ createModule({
 }).resources.upsertResource('help', () => <Help />);
 ```
 
-## Legacy `.kozz.md` Templates
+## Templates legados `.kozz.md`
 
-Older modules may still use:
+Módulos mais antigos podem usar `templatePath`, `loadTemplates` ou
+`requester.reply.withTemplate(...)`:
 
 ```ts
 templatePath: 'src/messages.kozz.md'
 requester.reply.withTemplate('Help')
 ```
 
-This API is kept for compatibility with existing modules, but new modules should not use it. Prefer TSX message components and direct replies.
-
-When migrating, move each template into a typed component:
+Em módulos novos, prefira TSX. Migre cada template existente para um componente
+tipado. Por exemplo:
 
 ```md
 > @Greeting
@@ -216,7 +194,7 @@ When migrating, move each template into a typed component:
 > ---
 ```
 
-becomes:
+vira:
 
 ```tsx
 import { Bold, Line } from 'kozz-module-maker';

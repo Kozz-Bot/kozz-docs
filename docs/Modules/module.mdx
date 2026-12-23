@@ -1,10 +1,6 @@
----
-sidebar_position: 6
----
+# Criação de módulos
 
-# Creating your modules
-
-Let's start with a simple module:
+Use `createModule` para conectar um módulo ao gateway:
 
 ```typescript
 import { createModule } from "kozz-module-maker";
@@ -16,4 +12,5 @@ const myModule = createModule({
 });
 ```
 
-It should connect with the gateway with no problem. However it does nothing. How do we define behaviour to the module?
+A conexão, por si só, não define comportamento. Adicione
+[comandos](./Commands/commands.mdx), recursos ou proxies conforme a tarefa.

@@ -1,10 +1,8 @@
----
-sidebar_position: 1
----
+# Uso básico
 
-# Basic Usage
-
-Let's see how we send a message to a given contact programatically:
+O exemplo legado abaixo mostra como um módulo pedia à boundary Baileys para
+enviar uma mensagem a um destinatário. Para rodar um exemplo completo com a
+boundary ativa, siga o [guia da ZAPO](../../self-hosting/setup.mdx).
 
 ```typescript
 import { createModule } from "kozz-module-maker";
@@ -14,7 +12,7 @@ const myModule = createModule({
   // The defaut address of the gateway
   address: "http://127.0.0.1:4521",
 });
- 
+
 setTimeout(() => {
   myModule.sendMessage(
     `${phone_number_with_country_code}@c.us`,
@@ -24,4 +22,5 @@ setTimeout(() => {
 }, 3000);
 ```
 
-This will make the module send a message to the provided number though whatsapp with the body `Hello from Kozz-Bot`. It's important to know the name of the boundary of which you want to send the message, otherwise the message won't be delivered.
+O nome informado em `sendMessage` precisa corresponder à boundary conectada,
+e o identificador do destinatário precisa ser compatível com ela.

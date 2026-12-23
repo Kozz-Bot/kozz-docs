@@ -1,39 +1,26 @@
----
-sidebar_position: 7
----
-
 # Boundaries
 
-A boundary is a service that connects Kozz Bot to a chat platform.
+Uma boundary é o serviço que conecta o Kozz Bot a uma plataforma de conversa.
+Ela controla o SDK da plataforma, converte mensagens para o formato Kozz e
+atende pedidos do gateway, como enviar, responder, reagir ou excluir.
 
-It owns the platform SDK, translates platform-specific payloads into Kozz payloads, and handles gateway requests such as sending messages, replying, reacting and deleting.
+O gateway só conhece o protocolo da boundary, não o funcionamento do WhatsApp,
+Discord ou de qualquer outra plataforma.
 
-The gateway does not know how WhatsApp, Discord, Telegram or any other platform works. It only knows the boundary protocol.
+## Responsabilidades
 
-## Responsibilities
+- Conectar a plataforma e apresentar o serviço ao gateway.
+- Emitir mensagens normalizadas e atender ações pedidas pelo gateway.
+- Expor recursos da plataforma e emitir eventos encaminháveis.
+- Traduzir mídia e menções do Kozz para chamadas do SDK da plataforma.
 
-A boundary is responsible for:
+## Biblioteca auxiliar
 
-- connecting to one chat platform;
-- introducing itself to the gateway;
-- emitting normalized messages;
-- handling outbound gateway events;
-- exposing platform resources;
-- emitting forwardable events;
-- translating Kozz media and mentions into platform-specific calls.
+Use `kozz-boundary-maker` ao criar uma boundary. Ela inclui conexão Socket.io,
+apresentação assinada, handlers de ações, respostas a pedidos de recursos,
+emissão de eventos e análise de comandos inline.
 
-## Helper Library
-
-New boundaries should use `kozz-boundary-maker`. It provides:
-
-- Socket.io connection to the gateway;
-- signed introduction payloads;
-- event handlers for gateway actions;
-- resource response plumbing;
-- forwardable event emission;
-- inline command parsing helpers.
-
-## Typical Boundary Shape
+## Estrutura típica
 
 ```ts
 import createBoundary from 'kozz-boundary-maker';
@@ -54,8 +41,8 @@ boundary.onAskResource('chat_status', () => ({
 }));
 ```
 
-## Current Boundary
+## WhatsApp
 
-The current WhatsApp implementation is [`kozz-baileys`](https://github.com/Kozz-Bot/kozz-baileys), powered by Baileys.
-
-It is an implementation example of the boundary protocol, not the only possible boundary. Other platforms can integrate with Kozz by emitting the same normalized events and handling the same gateway actions.
+A boundary ativa é a [ZAPO](../self-hosting/setup.mdx). A implementação
+[Baileys](./Baileys.mdx) é histórica. Outras plataformas podem integrar-se ao
+Kozz emitindo os mesmos tipos de eventos normalizados e atendendo às ações do gateway.

@@ -1,10 +1,6 @@
----
-sidebar_position: 1
----
+# Métodos padrão e fallback
 
-### Command methods and their fallbacks
-
-If you omit the method name from the command string, the module will try to call a special method: `default`.
+Se o comando não indicar o método, o módulo tenta executar `default`:
 
 ```typescript
 import { createModule, createMethod } from "kozz-module-maker";
@@ -22,9 +18,8 @@ const myModule = createModule({
 });
 ```
 
-Now the bot will reply `pong!` if you type `!ping`, without needing to input in the command the name of the method!
-
-You can also define a fallback method, for when the user types a comand for a method that is not defined:
+`!ping` responde `pong!`. Você também pode definir `fallback` para tratar um
+nome de método que não existe:
 
 ```typescript
 import { createModule, createMethod } from "kozz-module-maker";
@@ -45,16 +40,11 @@ const myModule = createModule({
 });
 ```
 
-| Command       | Bot's Response                   |
-| ------------- | -------------------------------- |
-| !ping         | pong!                            |
-| !ping default | pong!                            |
-| !ping blah    | Ooops, this method doesn't exist |
+| Comando | Resposta |
+| --- | --- |
+| `!ping` | `pong!` |
+| `!ping default` | `pong!` |
+| `!ping blah` | `Ooops, this method doesn't exist` |
 
-In case the command is only `!ping` the bot will try to run the methods in the following order
-
-- If there is a `default` method, run it
-- If not, try to run a `fallback` method
-- If none of the above exist, do nothing
-
-Got confused? Next section shows exactly how the commands are parsed!
+Sem nome de método, o módulo tenta `default` e depois `fallback`. Se nenhum
+estiver definido, não executa nada. Veja a [sintaxe](./parsing.mdx).

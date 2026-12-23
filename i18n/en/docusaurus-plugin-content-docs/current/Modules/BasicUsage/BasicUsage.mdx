@@ -1,0 +1,27 @@
+---
+sidebar_position: 1
+---
+
+# Basic Usage
+
+This legacy example shows how a module asked the Baileys boundary to send a message. For a complete example using the active WhatsApp boundary, follow the [ZAPO guide](../../self-hosting/setup.mdx).
+
+```typescript
+import { createModule } from "kozz-module-maker";
+
+const myModule = createModule({
+  name: "ping",
+  // The defaut address of the gateway
+  address: "http://127.0.0.1:4521",
+});
+
+setTimeout(() => {
+  myModule.sendMessage(
+    `${phone_number_with_country_code}@c.us`,
+    "kozz-baileys",
+    "Hello from Kozz-Bot!"
+  );
+}, 3000);
+```
+
+This will make the module send a message to the provided number though whatsapp with the body `Hello from Kozz-Bot`. It's important to know the name of the boundary of which you want to send the message, otherwise the message won't be delivered.

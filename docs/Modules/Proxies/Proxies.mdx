@@ -1,12 +1,9 @@
----
-sidebar_position: 3
----
+# Proxy de mensagens
 
-# Message Proxy
-
-You can tell the gateway that you want to listen to every single message that a given boundary receives. This can be further filtered by chat-id or any chat at all. Check the example below
-
-Let's create a simple message proxy that listens to all the messages from a given boundary:
+Um módulo pode observar mensagens recebidas por uma boundary. Use
+`proxy.source` no formato `NomeDaBoundary/IDdoChat` ou `NomeDaBoundary/*`
+para todas as conversas. O ID está em `message.to`. Em produção, observe só
+os chats necessários e evite registrar conteúdo e contatos em logs.
 
 ```typescript
 const myModule = createModule({
@@ -26,15 +23,12 @@ const myModule = createModule({
 });
 ```
 
-You shall start to see every message from your boundary showing up on the console.
+## Encaminhar para outro módulo
 
-The property `proxy.source` controls what chats you want to listen. The format of the string is `BoundaryID/ChatID`, where the BoundaryID is the name you gave to the boundary and the ChatID can be discovered by logging the `message.to` property.
-
-You can also change the `ChatID` to the wildcard `*` in order to listen to all messages.
-
-## Overriding Destination
-
-You can make module request the forwarding of messages to another module or boundary other than itself.
+Com `destinationOverride`, um módulo solicita que o gateway envie o fluxo para
+outro módulo ou boundary. No exemplo histórico, `MyOtherModule` recebe o fluxo
+ainda que seu próprio `source` esteja vazio. Em novas instalações, use o nome
+da boundary ZAPO em vez do nome legado `kozz-baileys`.
 
 ```typescript
 import { Source } from "kozz-types";
@@ -71,11 +65,10 @@ const myOtherModule = createModule({
 });
 ```
 
-You will see that, even though in `MyOtherModule` the source is an empty string, it's still receiving the message events from the boundary. This is because `MyModule` is requesting the proxy of messages to `MyOtherModule` instead of itself. You can use this feature to redirect messages from one boundary to another and create multiplatform chats!
+## Cancelar o proxy
 
-## Revoking a proxy
-
-You can revoke the proxy of messages calling `module.proxy.revoke()`at anytime
+Chame `module.proxy.revoke()` para parar o fluxo. No exemplo, a mensagem com
+corpo `stop` remove a regra:
 
 ```typescript
 const myModule = createModule({
@@ -99,5 +92,3 @@ const myModule = createModule({
   },
 });
 ```
-
-You will see the messages appearing on your console until you (or anyone else) sends a message with body `"stop"`. The proxy will then be revoked and no more messages shall appear on your console, the last one being the `"stop"` that you sent.

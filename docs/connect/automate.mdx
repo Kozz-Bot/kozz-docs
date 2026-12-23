@@ -1,15 +1,16 @@
 ---
-sidebar_position: 3
 title: Integrar com o Kozz Automate
+sidebar_label: Integração opcional — Automate
+slug: /automate/
 ---
 
 # Integrar com o Kozz Automate
 
 Use o Automate para conectar um CRM, um fluxo no n8n ou um serviço próprio ao
 WhatsApp vinculado no Kozz. **A integração é opcional:** não é preciso criar uma
-chave nem configurar outro sistema para usar o Kozz Connect.
+chave nem configurar outro sistema para usar o [Kozz Connect](./index.mdx).
 
-## 1. Gere a chave da instância
+## 1. Gere a chave da instância {#1-gere-a-chave-da-instância}
 
 Entre no [painel do Kozz](https://kozz-bot.com.br/wpp/conta/kozz-automate/),
 abra **Kozz Automate**, selecione o número e, em **Chave da instância**, clique
@@ -23,7 +24,7 @@ troca de número por um parâmetro. **Gerar nova chave** invalida a anterior; us
 revogue-a e atualize as credenciais de quem deve voltar a integrar. O WhatsApp
 precisa estar vinculado e disponível para operar sobre as conversas.
 
-## 2. Consulte o estado e receba um evento
+## 2. Consulte o estado e receba um evento {#2-consulte-o-estado-e-receba-um-evento}
 
 A API usa `https://gramont.digital/wpp/automate/v1`. O WebSocket usa
 `wss://gramont.digital/wpp/automate/v1/events`. Os dois exigem
@@ -114,7 +115,7 @@ eventos. Se a primeira mensagem não chegar, envie outra e confira o histórico
 antes de supor que ela não foi recebida no WhatsApp. Ao concluir os testes,
 execute `unset KOZZ_AUTOMATE_KEY` no terminal.
 
-## Recupere mensagens após desconectar
+## Recupere mensagens após desconectar {#recupere-mensagens-após-desconectar}
 
 O WebSocket é **ao vivo**: não há cursor de retomada, replay ou garantia de
 entrega. Também pode haver lacunas ao abrir a conexão ou durante a reconexão
@@ -148,7 +149,7 @@ O histórico é limitado ao que está disponível na instância. Se a lacuna for
 maior que a janela de mensagens recentes, não há garantia de recuperá-la por
 essa rota. Histórico de mensagens não recompõe presença, digitação ou recibos.
 
-## Envie requisições sem repetir efeitos por engano
+## Envie requisições sem repetir efeitos por engano {#envie-requisições-sem-repetir-efeitos-por-engano}
 
 As operações `POST /messages`, `POST /polls` e `POST /commands/run` exigem JSON,
 `Content-Type: application/json` e `Idempotency-Key`. Use um identificador

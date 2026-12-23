@@ -7,8 +7,7 @@ const rootDeployment = process.env.KOZZ_DOCS_ROOT === "1" || process.env.VERCEL 
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
-  title: "Documentação do Kozz",
-  tagline: "Hospede seu bot ou integre seu sistema ao Kozz Automate.",
+  title: "Kozz",
   favicon: "img/favicon.ico",
 
   url: process.env.DOCUSAURUS_URL || (rootDeployment
@@ -17,14 +16,15 @@ const config = {
   baseUrl: rootDeployment ? "/" : "/kozz-docs/",
 
   onBrokenLinks: "throw",
-  onBrokenMarkdownLinks: "warn",
+  onBrokenMarkdownLinks: "throw",
 
-  // Even if you don't use internalization, you can use this field to set useful
-  // metadata like html lang. For example, if your site is Chinese, you may want
-  // to replace "en" with "zh-Hans".
   i18n: {
-    defaultLocale: "en",
-    locales: ["en"],
+    defaultLocale: "pt-BR",
+    locales: ["pt-BR", "en"],
+    localeConfigs: {
+      "pt-BR": { label: "Português (Brasil)" },
+      en: { label: "English" },
+    },
   },
 
   presets: [
@@ -37,11 +37,7 @@ const config = {
           editUrl:
             "https://github.com/Kozz-Bot/kozz-docs/tree/master/",
         },
-        blog: {
-          showReadingTime: true,
-          editUrl:
-            "https://github.com/Kozz-Bot/kozz-docs/tree/master/",
-        },
+        blog: false,
         theme: {
           customCss: require.resolve("./src/css/custom.css"),
         },
@@ -54,25 +50,23 @@ const config = {
     ({
       // Replace with your project's social card
       navbar: {
-        title: "Kozz-Bot",
+        title: "Kozz",
         items: [
           {
             type: "docSidebar",
-            sidebarId: "tutorialSidebar",
-            position: "left",
-            label: "Referência",
-          },
-          {
-            type: "doc",
-            docId: "setup",
+            sidebarId: "selfHostingSidebar",
             label: "Self-hosting",
             position: "left",
           },
           {
-            type: "doc",
-            docId: "automate",
-            label: "Kozz Automate",
+            type: "docSidebar",
+            sidebarId: "connectSidebar",
+            label: "Kozz Connect",
             position: "left",
+          },
+          {
+            type: "localeDropdown",
+            position: "right",
           },
           {
             href: "https://github.com/Kozz-Bot",
@@ -85,20 +79,20 @@ const config = {
         style: "dark",
         links: [
           {
-            title: "Community",
+            title: "Comunidade",
             items: [
               {
                 label: "Discord",
                 href: "https://discord.gg/ZHUuK9uKJ9",
               },
               {
-                label: "Whatsapp",
+                label: "WhatsApp",
                 href: "https://chat.whatsapp.com/JYbCg4aW0DiAfcB1fgLJEP",
               },
             ],
           },
         ],
-        copyright: `Copyright © ${new Date().getFullYear()} Kozz Bot. Built with Docusaurus.`,
+        copyright: `© ${new Date().getFullYear()} Kozz Bot`,
       },
       prism: {
         theme: lightCodeTheme,

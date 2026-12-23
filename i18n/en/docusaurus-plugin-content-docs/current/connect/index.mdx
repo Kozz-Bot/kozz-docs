@@ -1,0 +1,22 @@
+---
+slug: /connect/
+sidebar_label: Getting started
+description: Link your WhatsApp account in the dashboard of the managed Kozz Connect service.
+---
+
+# Kozz Connect
+
+Kozz Connect is the managed service for linking your WhatsApp numbers and monitoring their connection in the dashboard. You do not need to install the framework or generate an API key to use the dashboard.
+
+## Link your first number
+
+1. [Create an account or sign in to the dashboard](https://kozz-bot.com.br/wpp/).
+2. Under **Instâncias** (Instances), add your WhatsApp number with the country and area codes. Choose a plan for that number and wait for the Pix payment to be confirmed.
+3. Open the instance. In WhatsApp on the phone registered for that number, open **Linked devices → Link a device** and scan the QR code shown in the dashboard.
+4. Wait for the dashboard to confirm the connection. If the QR code expires, use the refreshed one or request a new one in the dashboard. Do not share the QR code.
+
+## Integrate another system (optional)
+
+Want to connect a CRM, an n8n workflow, or your own service? The [Kozz Automate guide](./automate.mdx) shows how to create a key for one number, check its status over REST, and receive your first WebSocket event. Skip this step if you only need the dashboard.
+
+Prefer to run the framework on your own server? See [Self-hosting](../self-hosting/index.mdx).

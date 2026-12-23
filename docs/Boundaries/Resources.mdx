@@ -1,12 +1,8 @@
----
-sidebar_position: 3
----
+# Recursos da boundary
 
-# Boundary Resources
-
-Boundaries can expose platform-specific data as resources.
-
-Modules ask these resources through the gateway:
+Uma boundary pode expor dados da plataforma. Os módulos consultam esses recursos
+por meio do gateway. Os exemplos com `kozz-baileys` referem-se à implementação
+histórica; use a [ZAPO](../self-hosting/setup.mdx) em novas instalações.
 
 ```ts
 const { response } = await requester.ask.boundary(
@@ -15,9 +11,9 @@ const { response } = await requester.ask.boundary(
 );
 ```
 
-## Registering Resources
+## Registrar recursos
 
-Use `onAskResource` inside the boundary:
+Dentro da boundary, use `onAskResource`:
 
 ```ts
 boundary.onAskResource('chat_status', () => ({
@@ -25,7 +21,7 @@ boundary.onAskResource('chat_status', () => ({
 }));
 ```
 
-Resource getters receive the request data:
+O callback recebe os argumentos do pedido e pode retornar um valor ou uma Promise:
 
 ```ts
 boundary.onAskResource('contact_profile_pic', async ({ id }) => {
@@ -33,11 +29,9 @@ boundary.onAskResource('contact_profile_pic', async ({ id }) => {
 });
 ```
 
-Getters can return values directly or return promises.
+## Consultar um recurso
 
-## Asking Boundary Resources
-
-From a command handler:
+A partir de um comando, use a boundary de origem:
 
 ```ts
 const { response } = await requester.ask.boundary(
@@ -49,7 +43,7 @@ const { response } = await requester.ask.boundary(
 );
 ```
 
-From a module instance:
+Fora de um comando, consulte pelo módulo e indique a boundary:
 
 ```ts
 const { response } = await module.ask.boundary(
@@ -58,9 +52,10 @@ const { response } = await module.ask.boundary(
 );
 ```
 
-## Resource Naming
+## Nomes
 
-Use short snake_case names:
+Use nomes curtos em `snake_case`. Evite incluir detalhes da implementação da
+plataforma, a menos que o recurso seja realmente específico dela.
 
 ```text
 chat_status
@@ -69,13 +64,11 @@ group_chat_info
 recent_chat_messages
 ```
 
-Avoid names that include platform implementation details unless the resource truly is platform-specific.
+## Privacidade e escopo
 
-## Privacy and Scope
-
-Boundary resources often expose sensitive platform state. Keep resource arguments scoped to the current message when possible.
-
-For chat history, derive the chat from the current command:
+Recursos podem expor informações sensíveis. Para histórico, derive o chat da
+mensagem atual. Não aceite IDs arbitrários de usuários, APIs ou ferramentas de
+IA sem uma camada explícita de autorização.
 
 ```ts
 const { response } = await requester.ask.boundary(
@@ -89,32 +82,18 @@ const { response } = await requester.ask.boundary(
 );
 ```
 
-Do not accept arbitrary chat IDs from user input, external APIs or LLM tool calls unless the module explicitly implements an authorization layer.
+## Referência histórica de `kozz-baileys`
 
-## `kozz-baileys` Resources
+A boundary histórica usava APIs do WhatsApp e o banco local Realm. Ela expunha
+`contact_profile_pic`, `group_chat_info`, `group_admin_list`, `unread_count`,
+`chat_details`, `contact_info`, `lid_from_jid`, `jid_from_lid`, `chat_order`,
+`chat_status`, `all_groups`, `all_private_chats` e `recent_chat_messages`.
+Use a [ZAPO](../self-hosting/setup.mdx) em novas instalações.
 
-The current WhatsApp boundary exposes:
+### Mapeamento de LID
 
-- `contact_profile_pic`
-- `group_chat_info`
-- `group_admin_list`
-- `unread_count`
-- `chat_details`
-- `contact_info`
-- `lid_from_jid`
-- `jid_from_lid`
-- `chat_order`
-- `chat_status`
-- `all_groups`
-- `all_private_chats`
-- `recent_chat_messages`
-
-These resources are backed by WhatsApp APIs and the local Realm store maintained by the boundary.
-
-### LID Mapping Resources
-
-WhatsApp may use both phone-number JIDs and LID JIDs for the same contact.
-`kozz-baileys` persists known mappings and exposes both lookup directions:
+Um contato pode aparecer com JID de telefone ou LID. `lid_from_jid` retorna
+`{ id, lid }`, com `lid` igual a `string` ou `null`.
 
 ```ts
 const { response } = await requester.ask.boundary(
@@ -126,7 +105,8 @@ const { response } = await requester.ask.boundary(
 );
 ```
 
-`lid_from_jid` returns `{ id, lid }`, where `lid` is `string | null`.
+No sentido inverso, `jid_from_lid` retorna `{ id, jid }`, com `jid` igual a
+`string` ou `null`.
 
 ```ts
 const { response } = await requester.ask.boundary(
@@ -137,5 +117,3 @@ const { response } = await requester.ask.boundary(
   }
 );
 ```
-
-`jid_from_lid` returns `{ id, jid }`, where `jid` is `string | null`.

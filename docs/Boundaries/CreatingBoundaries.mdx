@@ -1,10 +1,6 @@
----
-sidebar_position: 1
----
+# Criação de boundaries
 
-# Creating Boundaries
-
-Use `kozz-boundary-maker` to create a boundary service.
+Use `kozz-boundary-maker` para criar o serviço:
 
 ```ts
 import createBoundary from 'kozz-boundary-maker';
@@ -17,7 +13,7 @@ const boundary = createBoundary({
 });
 ```
 
-## Init Options
+## Opções de criação
 
 ```ts
 type InitOptions = {
@@ -31,7 +27,7 @@ type InitOptions = {
 
 ### `url`
 
-Gateway Socket.io URL.
+Endereço Socket.io do gateway.
 
 ```ts
 url: 'ws://localhost:4521'
@@ -39,7 +35,7 @@ url: 'ws://localhost:4521'
 
 ### `socketPath`
 
-Optional custom Socket.io path. Use this when the gateway is served behind a reverse proxy or mounted on a custom path.
+Caminho Socket.io opcional, por exemplo quando o gateway está atrás de um proxy reverso.
 
 ```ts
 socketPath: '/socket.io/'
@@ -47,7 +43,8 @@ socketPath: '/socket.io/'
 
 ### `chatPlatform`
 
-Platform identifier used in the boundary introduction payload. The current WhatsApp boundary uses:
+Identificador da plataforma enviado na apresentação. Para compatibilidade,
+a boundary WhatsApp mantém o valor do protocolo:
 
 ```ts
 chatPlatform: 'Baileys'
@@ -55,41 +52,36 @@ chatPlatform: 'Baileys'
 
 ### `name`
 
-Stable boundary name. Modules use this name when they send messages or ask boundary resources.
+Nome estável usado pelos módulos para enviar mensagens e pedir recursos.
 
 ```ts
 name: 'kozz-baileys'
 ```
 
-Keep the name stable across restarts. If it changes, modules configured to talk to the previous name will stop finding the boundary.
+Se esse nome mudar, ajuste os módulos que ainda apontam para o nome antigo.
 
 ### `inlineCommandMap`
 
-Optional map of inline commands supported by outbound messages. Inline commands are parsed by `kozz-boundary-maker` before a boundary sends text through the platform SDK.
+Mapa opcional de comandos inline aplicados ao texto antes do envio pela plataforma.
 
-## Authentication
+## Autenticação
 
-On connection, the boundary sends an `introduction` payload signed with `keys/privatekey.pem`.
-
-The gateway verifies it with `keys/publickey.pem`.
-
-The boundary project must contain:
+A boundary envia `introduction` assinada com `keys/privatekey.pem`. O gateway
+verifica a apresentação com `keys/publickey.pem`. A boundary precisa de:
 
 ```text
 keys/privatekey.pem
 ```
 
-See the setup page for key generation.
+Veja a geração das chaves no [guia de instalação](../self-hosting/setup.mdx).
 
-## Emitting Messages to the Gateway
-
-A boundary emits incoming chat messages with:
+## Envio de mensagens recebidas ao gateway
 
 ```ts
 boundary.emitMessage(messagePayload);
 ```
 
-The payload should be normalized into Kozz's `MessageReceived` shape.
+Normalize os dados no formato Kozz `MessageReceived`:
 
 ```ts
 {
@@ -109,20 +101,14 @@ The payload should be normalized into Kozz's `MessageReceived` shape.
 }
 ```
 
-The gateway receives this message, runs proxies and then attempts command parsing.
+O gateway encaminha a mensagem aos proxies e depois tenta interpretá-la como comando.
 
-## Group Events
-
-Boundaries can emit common group events:
+## Eventos de grupo
 
 ```ts
 boundary.emitUserJoinedGroup(payload);
 boundary.emitUserLeftGroup(payload);
 ```
 
-These are forwarded as:
-
-- `user_joined_group`
-- `user_left_group`
-
-Modules can listen to them with event forwarding.
+Os helpers emitem `user_joined_group` e `user_left_group`, que os módulos
+podem observar por [encaminhamento de eventos](../Modules/EventForwarding/eventforwarding.mdx).
