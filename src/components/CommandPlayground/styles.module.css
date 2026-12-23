@@ -1,0 +1,77 @@
+.playground {
+  padding: 1rem;
+  margin-bottom: var(--ifm-leading);
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: var(--ifm-global-radius);
+  background: var(--ifm-background-surface-color);
+}
+
+.presets {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.presets legend,
+.label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: var(--ifm-font-weight-bold);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.buttons button {
+  min-height: 2.75rem;
+  max-width: 100%;
+  white-space: normal;
+}
+
+.explanation {
+  margin: 0.75rem 0 1rem;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+
+.editor {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  padding: 0.75rem;
+  margin-bottom: 0.25rem;
+  color: var(--ifm-font-color-base);
+  background: var(--ifm-background-color);
+  border: 1px solid var(--ifm-color-emphasis-500);
+  border-radius: var(--ifm-global-radius);
+  font: inherit;
+  font-family: var(--ifm-font-family-monospace);
+  resize: vertical;
+}
+
+.buttons button:focus-visible,
+.editor:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}
+
+.status {
+  margin: 0 0 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.result pre {
+  margin: 0;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

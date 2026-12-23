@@ -2,23 +2,32 @@
 sidebar_position: 1
 ---
 
-import { Color } from "@site/src/components/ColorText";
+import CommandPlayground from "@site/src/components/CommandPlayground";
 
 # Command parsing
 
-<Color color="blue">!module</Color> <Color color="green">method</Color> <Color color="purple">immediate argument</Color> <Color color="brown">--name value</Color>
+Start with `!` or `/`, followed by the module name. Pick an example and change
+one part at a time to see how the gateway breaks down the command before it
+looks up the module or runs a method.
 
-- Start with `!` or `/`.
-- The first word is the module. The second, before any named arguments, is the method.
-- Text after the method and before the first `--name` is the immediate argument (`immediateArg`). Use `!test default free text` to pass text to `default`.
-- `query` combines the method and immediate argument but omits the method name `default`. Without text after `default`, `query` is `""`; with no immediate argument, `immediateArg` is `null`.
-- Use `--name value` for named arguments, not `--name=value`. The parser recognizes `true` and `false` and converts numeric values (`007` becomes `7`). An option with no value is `true`. Do not quote names containing spaces: the quotation marks would become part of the value.
+<CommandPlayground />
 
-| Command | Module | Method | `immediateArg` | `query` | Named argument |
-| --- | --- | --- | --- | --- | --- |
-| `!test` | `test` | `default` | `null` | `""` | — |
-| `!test 20` | `test` | `20` | `null` | `20` | — |
-| `!test --hasArgs` | `test` | `default` | `null` | `""` | `hasArgs: true` |
-| `!test foo --amount 30` | `test` | `foo` | `null` | `foo` | `amount: 30` |
-| `!test foo --name Ana Silva` | `test` | `foo` | `null` | `foo` | `name: "Ana Silva"` |
-| `!test foo free text --name Ana Silva` | `test` | `foo` | `free text` | `foo free text` | `name: "Ana Silva"` |
+## How to read the result {#como-ler-o-resultado}
+
+- **`module`**: the name right after `!` or `/`, such as `agenda`.
+- **`method`**: usually the next word, such as `create`. If you leave out
+  the method, the parser uses `default`.
+- **`immediateArg`**: free text after the method and before the options. To
+  pass text to the default method, write `default` before it. With no free
+  text, this field is `null`.
+- **`namedArgs`**: options in `--name value` form. Write `--room Blue Room`
+  without quotes: a value can contain spaces and runs up to the next option.
+  Quotation marks become part of the value. `--room=Blue` is read as the
+  whole option name, not as `room` with the value `Blue`. With no options,
+  this field is `null`.
+- **`query`**: joins the method and free text, leaving out `default` and
+  any options. If nothing remains, the result is `""`.
+
+The playground only parses the text. It does not resolve aliases or check
+whether a method exists or accepts the values. See [default and fallback methods](./Methods.mdx)
+and [argument validation](./arguments.mdx) for what happens next.

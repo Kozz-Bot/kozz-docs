@@ -30,3 +30,13 @@ Antes de publicar os links no Kozz Web, confirme por HTTPS a home, as trilhas
 `/docs/self-hosting/` e `/docs/connect/`, os guias `/docs/setup/` e
 `/docs/automate/` e suas páginas correspondentes em `/en/`. Confira o seletor
 de idiomas e o carregamento dos assets também no destino legado.
+
+## Simulador de comandos
+
+O simulador roda no navegador, sem gateway, e usa um snapshot do parser do
+Kozz-Gateway. O commit de origem está no cabeçalho de
+`src/components/CommandPlayground/gatewayParser.ts`. Quando o parser mudar,
+atualize o cabeçalho e substitua o corpo pelo conteúdo de
+`git -C CAMINHO_DO_GATEWAY show COMMIT:src/Parser/index.ts`. Não ajuste a
+gramática na documentação. Mantenha `arcsecond` na mesma versão que o gateway
+usa e execute `npm test`, o typecheck e os builds bilíngues.

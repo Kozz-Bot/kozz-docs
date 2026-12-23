@@ -1,20 +1,28 @@
-import { Color } from "@site/src/components/ColorText";
+import CommandPlayground from "@site/src/components/CommandPlayground";
 
 # Sintaxe de comandos
 
-<Color color="blue">!módulo</Color> <Color color="green">método</Color> <Color color="purple">argumento imediato</Color> <Color color="brown">--nome valor</Color>
+Comece com `!` ou `/`, seguido do nome do módulo. Escolha um exemplo e mude
+uma parte por vez para ver como o gateway separa o comando, antes de procurar
+o módulo ou executar o método.
 
-- Comece com `!` ou `/`.
-- A primeira palavra é o módulo. A segunda, antes de qualquer argumento nomeado, é o método.
-- O texto depois do método e antes do primeiro `--nome` é o argumento imediato (`immediateArg`). Use `!test default texto livre` para enviar texto ao método `default`.
-- `query` combina método e argumento imediato, mas omite o nome `default`. Sem texto após `default`, `query` é `""`; se não houver argumento imediato, `immediateArg` é `null`.
-- Use `--nome valor` para argumentos nomeados, não `--nome=valor`. O parser reconhece `true` e `false` e converte valores numéricos (`007` vira `7`). Sem valor, a opção vale `true`. Não use aspas para agrupar nomes com espaços: as aspas fariam parte do valor.
+<CommandPlayground />
 
-| Comando | Módulo | Método | `immediateArg` | `query` | Argumento nomeado |
-| --- | --- | --- | --- | --- | --- |
-| `!test` | `test` | `default` | `null` | `""` | — |
-| `!test 20` | `test` | `20` | `null` | `20` | — |
-| `!test --hasArgs` | `test` | `default` | `null` | `""` | `hasArgs: true` |
-| `!test foo --amount 30` | `test` | `foo` | `null` | `foo` | `amount: 30` |
-| `!test foo --name Ana Silva` | `test` | `foo` | `null` | `foo` | `name: "Ana Silva"` |
-| `!test foo texto livre --name Ana Silva` | `test` | `foo` | `texto livre` | `foo texto livre` | `name: "Ana Silva"` |
+## Como ler o resultado {#como-ler-o-resultado}
+
+- **`module`**: o nome logo depois de `!` ou `/`, como `agenda`.
+- **`method`**: normalmente a palavra seguinte, como `criar`. Se você não
+  indicar um método, o parser usa `default`.
+- **`immediateArg`**: texto livre depois do método e antes das opções. Para
+  passar texto ao método padrão, escreva `default` antes dele. Sem texto,
+  o campo é `null`.
+- **`namedArgs`**: opções no formato `--nome valor`. Use `--sala Sala Azul`
+  sem aspas: o valor pode conter espaços e vai até a próxima opção. Aspas
+  viram parte do valor. `--sala=Azul` é lido como o nome inteiro da opção,
+  não como `sala` com valor `Azul`. Sem opções, o campo é `null`.
+- **`query`**: junta o método e o texto livre, mas não inclui `default`
+  nem as opções. Se não restar texto, o resultado é `""`.
+
+O simulador só separa o texto. Ele não resolve aliases nem verifica se um
+método existe ou aceita os valores. Veja [métodos padrão e fallback](./Methods.mdx)
+e [validação de argumentos](./arguments.mdx) para entender o que acontece depois.
