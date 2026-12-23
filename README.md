@@ -1,41 +1,25 @@
-# Website
+# Documentação do Kozz
 
-This website is built using [Docusaurus 2](https://docusaurus.io/), a modern static website generator.
+Site estático em Docusaurus 2. Use Node.js 24 e `npm ci`.
 
-### Installation
+| Destino | Comando | Caminho público |
+| --- | --- | --- |
+| Preview da Vercel ou domínio próprio | `KOZZ_DOCS_ROOT=1 npm run build` | `/` |
+| Publicação legada | `npm run build` | `/kozz-docs/` |
 
-```
-$ bun install
-```
+Os dois comandos escrevem em `build/`. Rode-os em checkouts separados para
+comparar as duas saídas ou use `-- --out-dir CAMINHO` para separá-las. Para
+conferir localmente, `npx docusaurus serve --host 127.0.0.1` usa `build/` e a
+configuração do ambiente: passe `KOZZ_DOCS_ROOT=1` também ao servir o build da
+raiz. O servidor legado continua usando `npm start`.
 
-### Local Development
+Na Vercel, importe este repositório com Node.js 24 e diretório de saída
+`build`. O `vercel.json` já seleciona o build da raiz. Adicione
+`docs.kozz-bot.com.br` ao projeto e use os registros DNS indicados na tela do
+domínio da Vercel. Não altere o deploy de `gramont.digital/kozz-docs/` para
+usar o build da raiz. A variável `DOCUSAURUS_URL` permite trocar a origem
+canônica, se necessário, sem mudar o caminho público escolhido.
 
-```
-$ bun run dev
-```
-
-This command starts a local development server and opens up a browser window. Most changes are reflected live without having to restart the server.
-
-### Build
-
-```
-$ bun run build
-```
-
-This command generates static content into the `build` directory and can be served using any static contents hosting service.
-
-### Deployment
-
-Using SSH:
-
-```
-$ USE_SSH=true bun run deploy
-```
-
-Not using SSH:
-
-```
-$ GIT_USER=<Your GitHub username> bun run deploy
-```
-
-If you are using GitHub pages for hosting, this command is a convenient way to build the website and push to the `gh-pages` branch.
+Antes de publicar os links no Kozz Web, confirme por HTTPS o acesso direto
+a `/docs/setup/` e `/docs/automate/`, a navegação pela home e o carregamento
+dos assets. No legado, confirme que `/kozz-docs/docs/setup/` continua aberto.

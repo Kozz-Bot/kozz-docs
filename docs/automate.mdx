@@ -1,0 +1,172 @@
+---
+sidebar_position: 3
+title: Integrar com o Kozz Automate
+---
+
+# Integrar com o Kozz Automate
+
+Use o Automate para conectar um CRM, um fluxo no n8n ou um serviço próprio ao
+WhatsApp vinculado no Kozz. **A integração é opcional:** não é preciso criar uma
+chave nem configurar outro sistema para usar o Kozz Connect.
+
+## 1. Gere a chave da instância
+
+Entre no [painel do Kozz](https://kozz-bot.com.br/wpp/conta/kozz-automate/),
+abra **Kozz Automate**, selecione o número e, em **Chave da instância**, clique
+em **Gerar chave**. É necessário que a assinatura esteja vigente. A chave é
+exibida uma vez: guarde-a no gerenciador de segredos do seu serviço. Não a envie
+no chat, em URLs, no frontend de uma aplicação ou em logs.
+
+A chave só dá acesso à instância em que foi gerada; ela não entra no painel nem
+troca de número por um parâmetro. **Gerar nova chave** invalida a anterior; use
+**Revogar chave** para cortar o acesso sem substituí-la. Se a chave vazar,
+revogue-a e atualize as credenciais de quem deve voltar a integrar. O WhatsApp
+precisa estar vinculado e disponível para operar sobre as conversas.
+
+## 2. Consulte o estado e receba um evento
+
+A API usa `https://gramont.digital/wpp/automate/v1`. O WebSocket usa
+`wss://gramont.digital/wpp/automate/v1/events`. Os dois exigem
+`Authorization: Bearer SUA_CHAVE`, no HTTP e na abertura do WebSocket. Use um
+cliente de servidor que aceite esse cabeçalho no upgrade; a API `WebSocket` do
+navegador não permite configurá-lo.
+
+Em Linux com Bash e Node.js 24, prepare uma pasta de teste e forneça a chave
+sem salvar o valor no histórico do terminal:
+
+```bash
+mkdir kozz-automate-exemplo
+cd kozz-automate-exemplo
+npm install ws
+read -rs -p 'Chave do Kozz Automate: ' KOZZ_AUTOMATE_KEY; printf '\n'
+export KOZZ_AUTOMATE_KEY
+```
+
+Salve o exemplo abaixo e execute `node primeiro-evento.cjs`. Quando aparecer
+`WebSocket aberto`, envie de outro telefone uma mensagem de teste para o número
+vinculado. O programa mostra o estado e encerra ao receber a primeira mensagem.
+Ele não envia nada ao WhatsApp nem imprime o conteúdo das conversas.
+
+```js title="primeiro-evento.cjs"
+const WebSocket = require('ws');
+const base = 'https://gramont.digital/wpp/automate/v1';
+
+async function main() {
+  const key = process.env.KOZZ_AUTOMATE_KEY;
+  if (!key) throw new Error('Defina KOZZ_AUTOMATE_KEY antes de executar.');
+  const headers = { Authorization: `Bearer ${key}` };
+  const res = await fetch(`${base}/status`, {
+    headers, redirect: 'error', signal: AbortSignal.timeout(20_000),
+  });
+  if (!res.ok) throw new Error(`A consulta de estado retornou HTTP ${res.status}.`);
+  const { data: status } = await res.json();
+  console.log('Estado do WhatsApp:', status);
+  if (!status.connected || !status.registered || !status.ready) {
+    throw new Error('Confira o pareamento e o estado do WhatsApp no painel.');
+  }
+
+  const url = new URL(`${base}/events`);
+  url.protocol = 'wss:';
+  const socket = new WebSocket(url, { headers, handshakeTimeout: 20_000 });
+  await new Promise((resolve, reject) => {
+    let received = false;
+    const timer = setTimeout(() => {
+      reject(new Error('Nenhuma mensagem recebida em 90 segundos.'));
+      socket.terminate();
+    }, 90_000);
+    socket.on('message', raw => {
+      let frame;
+      try {
+        frame = JSON.parse(raw.toString());
+      } catch {
+        return;
+      }
+      if (frame?.event === 'connected') {
+        console.log('WebSocket aberto. Envie uma mensagem de teste pelo WhatsApp.');
+      }
+      if (frame?.event === 'chat_message_received' && !received) {
+        received = true;
+        console.log('Primeiro evento de mensagem:', frame.event);
+        socket.close();
+      }
+    });
+    socket.on('error', () => {
+      clearTimeout(timer);
+      reject(new Error('Falha no WebSocket. Confira o acesso, o status e a rede.'));
+    });
+    socket.once('close', code => {
+      clearTimeout(timer);
+      if (received) resolve();
+      else reject(new Error(`WebSocket encerrado antes da mensagem: ${code}.`));
+    });
+  });
+}
+
+main().catch(error => {
+  console.error(error.message);
+  process.exitCode = 1;
+});
+```
+
+Os quadros são JSON no formato `{ event, data, timestamp }`. `connected`
+informa a lista de eventos, mas não garante que a ponte já esteja encaminhando
+eventos. Se a primeira mensagem não chegar, envie outra e confira o histórico
+antes de supor que ela não foi recebida no WhatsApp. Ao concluir os testes,
+execute `unset KOZZ_AUTOMATE_KEY` no terminal.
+
+## Recupere mensagens após desconectar
+
+O WebSocket é **ao vivo**: não há cursor de retomada, replay ou garantia de
+entrega. Também pode haver lacunas ao abrir a conexão ou durante a reconexão
+interna com o gateway, mesmo que seu WebSocket não feche.
+
+1. Consulte `/status` e reconecte com espera crescente. `1008` pode indicar
+   chave revogada ou acesso vencido: confira o painel antes de insistir. `1012`
+   indica instância indisponível ou destino alterado; `1013` indica que o cliente
+   não consumiu eventos a tempo. Limite as tentativas em vez de abrir conexões em
+   paralelo.
+2. Enquanto recebe novos eventos, consulte `GET /chats?limit=30` para obter
+   identificadores das conversas disponíveis e recupere o histórico dos chats
+   que a sua integração acompanha. A resposta de `GET /chats/{chatId}/messages`
+   contém `data` com até 50 mensagens recentes (20 por padrão):
+
+   ```bash
+   read -r -p 'ID do chat retornado por /chats: ' CHAT_ID
+   CHAT_PATH=$(node -p 'encodeURIComponent(process.argv[1])' "$CHAT_ID")
+   curl -fsS --max-time 20 \
+     -H "Authorization: Bearer $KOZZ_AUTOMATE_KEY" \
+     "https://gramont.digital/wpp/automate/v1/chats/$CHAT_PATH/messages?limit=50"
+   ```
+
+3. Compare os IDs armazenados pela sua aplicação com `data.id` do evento
+   `chat_message_received` e com `id` nos itens do histórico. Use instância,
+   chat e ID como chave para não processar a mesma mensagem duas vezes.
+   Para detalhes e mídia disponível, consulte
+   `GET /chats/{chatId}/messages/{messageId}`.
+
+O histórico é limitado ao que está disponível na instância. Se a lacuna for
+maior que a janela de mensagens recentes, não há garantia de recuperá-la por
+essa rota. Histórico de mensagens não recompõe presença, digitação ou recibos.
+
+## Envie requisições sem repetir efeitos por engano
+
+As operações `POST /messages`, `POST /polls` e `POST /commands/run` exigem JSON,
+`Content-Type: application/json` e `Idempotency-Key`. Use um identificador
+único por operação e guarde-o junto com o caminho e o corpo. Se perder a
+resposta, repita **a mesma operação com a mesma chave, caminho e JSON** (mantenha
+a ordem dos campos e dos itens); não gere uma chave nova ao repetir.
+
+| Resultado | O que fazer |
+| --- | --- |
+| `409 idempotency_pending` | Aguarde e consulte repetindo a mesma requisição, com a mesma chave. |
+| `409 idempotency_conflict` | A chave já identifica outro pedido. Confira o caminho e o corpo que você guardou. |
+| `409 idempotency_uncertain` ou `uncertain: true` | Não reenvie automaticamente com outra chave. Verifique a conversa, o histórico ou o destino para saber se a ação aconteceu. |
+| `401` ou `403` | Confira a chave, a instância e o acesso no painel antes de tentar novamente. |
+| `429` | Reduza a frequência e aguarde antes de repetir. Preserve a mesma chave ao retentar um POST. |
+
+Resultados confirmados são guardados por pelo menos 24 horas desde a primeira
+requisição. Depois desse período, repetir o POST pode executar de novo. Em
+envios de texto ou enquete, `submitted` significa submissão ao WhatsApp, não
+entrega ao destinatário. Em comandos, `handled` significa que o handler rodou,
+não que todo efeito foi concluído. Use `GET /commands` para consultar o catálogo
+da instância e os comandos disponíveis.
