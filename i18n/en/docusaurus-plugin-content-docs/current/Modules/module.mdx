@@ -4,23 +4,16 @@ sidebar_position: 6
 
 # Creating your modules
 
-Using managed Kozz Connect? [Register a module with an instance token](../connect/automate.mdx). This page covers self-hosting.
+Use `createModule` to register a module and `createMethod` to define [commands](./Commands/commands.mdx). Choose the connection that matches your gateway.
 
-Let's start with a simple module:
+- **[Kozz Connect](../connect/automate.mdx)** — Run the external module with `KOZZ_MODULE_TOKEN`, the Connect address and a name starting with `ext-`. The token only allows your module to receive its own commands.
+- **[Self-hosting](../self-hosting/setup.mdx)** — Use your gateway address, namespace and registration credentials. You can also configure proxies, resources and replies.
 
-```typescript
-import { createModule } from "kozz-module-maker";
+For example, `!ext-teste status` on Connect and `!ping status` on your own server both call the [method](./Commands/Methods.mdx) named `status` on the selected module.
 
-const myModule = createModule({
-  name: "ping",
-  // The defaut address of the gateway
-  address: "http://127.0.0.1:4521",
-});
-```
+[Try both commands](./BasicUsage/BasicUsage.mdx) with the same code.
 
-The connection alone does not define behaviour. Add [commands](./Commands/commands.mdx), resources, or proxies as needed.
-
-## Integrate an external system {#integrar-um-sistema-externo}
+## Self-hosting example with a message proxy {#integrar-um-sistema-externo}
 
 Your service can run as a **module in a separate process**, without changing
 the bot. `kozz-module-maker` registers the module with the gateway and receives

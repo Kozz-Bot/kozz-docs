@@ -1,4 +1,7 @@
 {
+  "home.framework.title": { "message": "Framework reference" },
+  "home.framework.description": { "message": "Build modules with kozz-module-maker for Kozz Connect or your own gateway. Explore commands, methods and permissions for each environment." },
+  "home.framework.link": { "message": "Explore the framework" },
   "home.title": { "message": "Kozz documentation" },
   "home.description": { "message": "Guides for self-hosting the framework or using the managed Kozz Connect service." },
   "home.selfHosting.label": { "message": "On your own server" },

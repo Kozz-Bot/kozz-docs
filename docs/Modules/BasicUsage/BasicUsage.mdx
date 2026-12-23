@@ -1,26 +1,19 @@
 # Uso básico
 
-O exemplo legado abaixo mostra como um módulo pedia à boundary Baileys para
-enviar uma mensagem a um destinatário. Para rodar um exemplo completo com a
-boundary ativa, siga o [guia da ZAPO](../../self-hosting/setup.mdx).
+Comece com o módulo do [Kozz Connect](../../connect/automate.mdx) ou do [self-hosting](../../self-hosting/setup.mdx). Mantenha a configuração de conexão e substitua apenas a propriedade `methods` dentro de `commands` pelo trecho abaixo. Os dois módulos usam `createMethod` do `kozz-module-maker`.
 
-```typescript
-import { createModule } from "kozz-module-maker";
-
-const myModule = createModule({
-  name: "ping",
-  // The defaut address of the gateway
-  address: "http://127.0.0.1:4521",
-});
-
-setTimeout(() => {
-  myModule.sendMessage(
-    `${phone_number_with_country_code}@c.us`,
-    "kozz-baileys",
-    "Hello from Kozz-Bot!"
-  );
-}, 3000);
+```js
+methods: {
+  ...createMethod('default', () => console.log('default received')),
+  ...createMethod('status', () => console.log('status received')),
+},
 ```
 
-O nome informado em `sendMessage` precisa corresponder à boundary conectada,
-e o identificador do destinatário precisa ser compatível com ela.
+Reinicie o módulo e envie um comando ao WhatsApp vinculado. Confira o resultado no terminal.
+
+| Connect | Self-hosting | Terminal |
+| --- | --- | --- |
+| `!ext-teste` | `!ping` | `default received` |
+| `!ext-teste status` | `!ping status` | `status received` |
+
+O exemplo apenas registra o [método](../Commands/Methods.mdx) escolhido no terminal. Ele substitui a resposta do ping local. No Connect, o token só permite receber comandos do próprio módulo.

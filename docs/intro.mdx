@@ -1,8 +1,15 @@
 ---
-sidebar_label: Arquitetura
+sidebar_label: Visão geral
 ---
 
-# Kozz Bot
+# Referência do framework
+
+[Crie módulos](./Modules/module.mdx) com `kozz-module-maker` nos dois ambientes. Em ambos, use `createModule` para registrar o módulo e `createMethod` para tratar comandos.
+
+- **[Kozz Connect](./connect/automate.mdx)** hospeda o gateway e a conexão com o WhatsApp. Seu módulo externo recebe os próprios comandos usando o token da instância.
+- **[Self-hosting](./self-hosting/setup.mdx)** permite administrar o gateway e as boundaries. Você também pode configurar respostas, proxies e recursos.
+
+## Arquitetura
 
 Kozz Bot é um framework distribuído de automação de conversas, escrito em TypeScript. Serviços pequenos se comunicam via [Socket.io](https://socket.io), permitindo que integrações de chat, comandos, painéis e módulos evoluam independentemente.
 

@@ -31,6 +31,10 @@
   padding: clamp(1rem, 3vw, 2rem);
 }
 
+.track:last-child {
+  grid-column: 1 / -1;
+}
+
 .track a {
   margin-top: auto;
   white-space: normal;

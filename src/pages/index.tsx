@@ -36,6 +36,13 @@ export default function Home(): JSX.Element {
               <Translate id="home.connect.link">Abrir a trilha do Kozz Connect</Translate>
             </Link>
           </section>
+          <section className={styles.track} aria-labelledby="framework">
+            <h2 id="framework"><Translate id="home.framework.title">Referência do framework</Translate></h2>
+            <p><Translate id="home.framework.description">Crie módulos com kozz-module-maker para o Kozz Connect ou para seu próprio gateway. Consulte comandos, métodos e permissões de cada ambiente.</Translate></p>
+            <Link className="button button--outline button--primary" to="/docs/intro">
+              <Translate id="home.framework.link">Consultar o framework</Translate>
+            </Link>
+          </section>
         </div>
       </main>
     </Layout>

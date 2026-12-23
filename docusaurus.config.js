@@ -65,6 +65,12 @@ const config = {
             position: "left",
           },
           {
+            type: "docSidebar",
+            sidebarId: "frameworkSidebar",
+            label: "Framework",
+            position: "left",
+          },
+          {
             type: "localeDropdown",
             position: "right",
           },
