@@ -5,6 +5,6 @@
   "home.selfHosting.description": { "message": "Install the framework, pair WhatsApp with ZAPO, and create your own commands. You maintain the server and the session." },
   "home.selfHosting.link": { "message": "Explore self-hosting" },
   "home.connect.label": { "message": "Managed service" },
-  "home.connect.description": { "message": "Link your numbers in the dashboard without installing the framework. Use Automate if you want to connect another system." },
+  "home.connect.description": { "message": "Link WhatsApp in the dashboard. Integrate your application using Node.js modules or the Automate API." },
   "home.connect.link": { "message": "Explore Kozz Connect" }
 }

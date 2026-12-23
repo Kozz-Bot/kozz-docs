@@ -6,16 +6,13 @@ slug: /automate/
 
 # Integrar com o Kozz Automate
 
-**Vai escrever uma integração em código?** Comece pelo [guia de módulos do Kozz](../Modules/module.mdx#integrar-um-sistema-externo).
-Com `kozz-module-maker` e `kozz-types`, seu serviço roda em um processo separado
-e se conecta ao gateway do Kozz, sem implementar o protocolo por conta própria.
+Para receber comandos em um serviço Node.js no [Kozz Connect](./index.mdx),
+siga o [guia do kozz-module-maker](./module-maker.mdx). O token de módulo
+autentica o processo no gateway gerenciado. O registro não adiciona comandos
+ao catálogo do Automate.
 
-**Vai integrar um número do Kozz Connect com um CRM, n8n ou outro cliente HTTP?**
-O Automate expõe a API da instância. A ponte do serviço usa o framework
-internamente, mas a chave do Automate só autoriza a API: ela não registra um
-módulo no gateway gerenciado. O exemplo de módulo do guia usa uma instalação
-própria. Esta referência de REST e WebSocket é opcional para quem usa o
-[Kozz Connect](./index.mdx).
+Para integrar um CRM, n8n ou outro cliente HTTP, siga esta referência opcional
+de REST e WebSocket. A chave da API não permite registrar módulos.
 
 ## 1. Gere a chave da instância {#1-gere-a-chave-da-instância}
 

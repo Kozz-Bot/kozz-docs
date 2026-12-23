@@ -6,15 +6,13 @@ slug: /automate/
 
 # Integrate with Kozz Automate
 
-**Writing an integration in code?** Start with the [Kozz module guide](../Modules/module.mdx#integrar-um-sistema-externo).
-With `kozz-module-maker` and `kozz-types`, your service runs in a separate process
-and connects to the Kozz gateway without implementing the protocol itself.
+To receive commands in a Node.js service on [Kozz Connect](./index.mdx), follow
+the [kozz-module-maker guide](./module-maker.mdx). The module token authenticates
+your process with the managed gateway. Registering a module does not add its
+commands to the Automate catalogue.
 
-**Connecting a Kozz Connect number to a CRM, n8n, or another HTTP client?**
-Automate exposes the instance API. The service bridge uses the framework
-internally, but an Automate key only authorizes API access: it cannot register a
-module with the managed gateway. The module guide uses a self-hosted instance.
-This REST and WebSocket reference is optional for [Kozz Connect](./index.mdx) users.
+For a CRM, n8n or another HTTP client, follow this optional REST and WebSocket
+guide. Its API key cannot register a module.
 
 ## 1. Create an instance key {#1-gere-a-chave-da-instância}
 

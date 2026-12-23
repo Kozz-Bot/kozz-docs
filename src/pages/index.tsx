@@ -31,7 +31,7 @@ export default function Home(): JSX.Element {
           <section className={styles.track} aria-labelledby="kozz-connect">
             <p className={styles.eyebrow}><Translate id="home.connect.label">Serviço gerenciado</Translate></p>
             <h2 id="kozz-connect">Kozz Connect</h2>
-            <p><Translate id="home.connect.description">Vincule seus números no painel sem instalar o framework. Use o Automate se quiser conectar um sistema externo.</Translate></p>
+            <p><Translate id="home.connect.description">Vincule seu WhatsApp pelo painel. Integre seu sistema com módulos Node.js ou com a API do Automate.</Translate></p>
             <Link className="button button--outline button--primary" to="/docs/connect/">
               <Translate id="home.connect.link">Abrir a trilha do Kozz Connect</Translate>
             </Link>
