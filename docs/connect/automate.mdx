@@ -6,9 +6,16 @@ slug: /automate/
 
 # Integrar com o Kozz Automate
 
-Use o Automate para conectar um CRM, um fluxo no n8n ou um serviço próprio ao
-WhatsApp vinculado no Kozz. **A integração é opcional:** não é preciso criar uma
-chave nem configurar outro sistema para usar o [Kozz Connect](./index.mdx).
+**Vai escrever uma integração em código?** Comece pelo [guia de módulos do Kozz](../Modules/module.mdx#integrar-um-sistema-externo).
+Com `kozz-module-maker` e `kozz-types`, seu serviço roda em um processo separado
+e se conecta ao gateway do Kozz, sem implementar o protocolo por conta própria.
+
+**Vai integrar um número do Kozz Connect com um CRM, n8n ou outro cliente HTTP?**
+O Automate expõe a API da instância. A ponte do serviço usa o framework
+internamente, mas a chave do Automate só autoriza a API: ela não registra um
+módulo no gateway gerenciado. O exemplo de módulo do guia usa uma instalação
+própria. Esta referência de REST e WebSocket é opcional para quem usa o
+[Kozz Connect](./index.mdx).
 
 ## 1. Gere a chave da instância {#1-gere-a-chave-da-instância}
 
@@ -170,4 +177,6 @@ requisição. Depois desse período, repetir o POST pode executar de novo. Em
 envios de texto ou enquete, `submitted` significa submissão ao WhatsApp, não
 entrega ao destinatário. Em comandos, `handled` significa que o handler rodou,
 não que todo efeito foi concluído. Use `GET /commands` para consultar o catálogo
-da instância e os comandos disponíveis.
+da instância. `POST /commands/run` executa apenas comandos disponibilizados
+nesse catálogo: registrar um módulo no gateway não publica seus comandos no
+Automate.

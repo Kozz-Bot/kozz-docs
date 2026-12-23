@@ -6,9 +6,15 @@ slug: /automate/
 
 # Integrate with Kozz Automate
 
-Use Automate to connect a CRM, an n8n workflow, or your own service to the
-WhatsApp account you linked in Kozz. **This integration is optional:** you do not
-need to create a key or configure another system to use [Kozz Connect](./index.mdx).
+**Writing an integration in code?** Start with the [Kozz module guide](../Modules/module.mdx#integrar-um-sistema-externo).
+With `kozz-module-maker` and `kozz-types`, your service runs in a separate process
+and connects to the Kozz gateway without implementing the protocol itself.
+
+**Connecting a Kozz Connect number to a CRM, n8n, or another HTTP client?**
+Automate exposes the instance API. The service bridge uses the framework
+internally, but an Automate key only authorizes API access: it cannot register a
+module with the managed gateway. The module guide uses a self-hosted instance.
+This REST and WebSocket reference is optional for [Kozz Connect](./index.mdx) users.
 
 ## 1. Create an instance key {#1-gere-a-chave-da-instância}
 
@@ -168,4 +174,6 @@ Confirmed results are kept for at least 24 hours after the first request.
 Retrying the POST after this period may repeat the operation. For text or polls,
 `submitted` means sent to WhatsApp for processing, not delivered to a recipient.
 For commands, `handled` means the handler ran, not that every effect completed.
-Use `GET /commands` to see the instance's catalog and available commands.
+Use `GET /commands` to see the instance catalog. `POST /commands/run` only
+runs commands made available in that catalog: registering a module with the
+gateway does not publish its commands to Automate.

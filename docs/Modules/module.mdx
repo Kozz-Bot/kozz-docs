@@ -14,3 +14,49 @@ const myModule = createModule({
 
 A conexão, por si só, não define comportamento. Adicione
 [comandos](./Commands/commands.mdx), recursos ou proxies conforme a tarefa.
+
+## Integrar um sistema externo {#integrar-um-sistema-externo}
+
+Seu serviço pode rodar como um **módulo em outro processo**, sem modificar o
+bot. `kozz-module-maker` registra o módulo no gateway e recebe as mensagens;
+`kozz-types` fornece o contrato dos dados. O exemplo abaixo recebe mensagens
+da ZAPO de **um único chat de teste** e não envia respostas nem imprime conteúdo.
+
+Conclua primeiro o [guia de self-hosting](../self-hosting/setup.mdx). Salve o
+arquivo em `$HOME/kozz-local/kozz-local-bot`, ao lado de `ping.cjs`, para usar as
+bibliotecas compiladas e a credencial de registro já configuradas no guia.
+
+```js title="integracao.cjs"
+const { createModule } = require('../kozz-module-maker');
+
+const chatId = process.env.KOZZ_TEST_CHAT_ID?.trim();
+if (!chatId || chatId === '*') throw new Error('Set KOZZ_TEST_CHAT_ID to one test chat ID.');
+
+/** @type {import('../kozz-types').ProxySource} */
+const source = { boundary: 'kozz-zapo', chats: [chatId] };
+
+createModule({
+  name: 'integracao-teste',
+  namespace: 'local',
+  address: process.env.GATEWAY_URL || 'ws://127.0.0.1:4521',
+  proxy: {
+    source,
+    onMessage: ({ message }) => {
+      if (message.fromHostAccount) return;
+      console.log('Test message received:', message.messageType);
+    },
+  },
+});
+```
+
+No diretório do módulo, rode `KOZZ_TEST_CHAT_ID='ID_DO_CHAT' node integracao.cjs`.
+Substitua `ID_DO_CHAT` pelo identificador do chat de teste na ZAPO (o campo
+`chatId` da mensagem, não o nome da conversa). Envie uma mensagem nesse chat
+de outra conta e confirme a linha `Test message received:`. A mesma mensagem
+em outro chat não deve aparecer no módulo.
+
+Para integrar um CRM próprio, chame o cliente do CRM no `onMessage`. Para um
+comportamento disparado por `!comando`, use [`createMethod`](./Commands/Methods.mdx)
+em vez de observar todas as mensagens. Se o módulo rodar em outro host, use o
+endereço privado do gateway e o mesmo namespace da ZAPO; não exponha o gateway
+à internet para conectar a integração.
