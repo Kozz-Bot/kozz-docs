@@ -9,7 +9,7 @@ Kozz Bot is a distributed chat automation framework written in TypeScript. It is
 The project is currently composed of three main runtime roles:
 
 - **Gateway**: receives events from every service and routes commands, resources, proxied messages and replies.
-- **Boundary**: connects Kozz to a chat platform. The current WhatsApp boundary is `kozz-baileys`.
+- **Boundary**: connects Kozz to a chat platform. The current WhatsApp boundary is `kozz-zapo`.
 - **Module**: defines behavior. Modules can expose commands, listen to proxied messages, ask resources from other services and send messages through boundaries.
 
 ## Repositories
@@ -17,7 +17,7 @@ The project is currently composed of three main runtime roles:
 The current workspace is split into these repositories:
 
 - [`Kozz-Gateway`](https://github.com/Kozz-Bot/Kozz-Gateway): the Socket.io gateway and API server.
-- [`kozz-baileys`](https://github.com/Kozz-Bot/kozz-baileys): the WhatsApp boundary powered by Baileys.
+- [`kozz-zapo`](https://github.com/Kozz-Bot/kozz-zapo): the active WhatsApp boundary powered by ZAPO. Baileys is deprecated.
 - [`kozz-docs`](https://github.com/Kozz-Bot/kozz-docs): this Docusaurus documentation site.
 
 The ecosystem also includes helper libraries:
@@ -30,7 +30,7 @@ The ecosystem also includes helper libraries:
 
 Kozz Bot is still experimental. It is useful for personal automation and bot experiments, but the public APIs and repository layout may still change.
 
-The WhatsApp integration currently uses Baileys. Older references to `kozz-wa`, `Kozz-Whatsapp` or `Whatsapp-web.js` are legacy names and should be treated as historical unless a specific project still uses them.
+Follow the [self-hosting guide](./setup.mdx) to run the current ZAPO boundary. Baileys and the old WhatsApp bot scaffold are historical references. For the managed service's optional REST and WebSocket API, see the [Kozz Automate guide](./automate.mdx).
 
 ## Runtime Flow
 

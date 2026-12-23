@@ -3,15 +3,18 @@
 
 const lightCodeTheme = require("prism-react-renderer/themes/github");
 const darkCodeTheme = require("prism-react-renderer/themes/dracula");
+const rootDeployment = process.env.KOZZ_DOCS_ROOT === "1" || process.env.VERCEL === "1";
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
-  title: "Kozz-Bot documentation",
-  tagline: "Chat automation tool",
+  title: "Documentação do Kozz",
+  tagline: "Hospede seu bot ou integre seu sistema ao Kozz Automate.",
   favicon: "img/favicon.ico",
 
-  url: process.env.DOCUSAURUS_URL || "https://kozz-docs.vercel.app",
-  baseUrl: "/kozz-docs/",
+  url: process.env.DOCUSAURUS_URL || (rootDeployment
+    ? "https://docs.kozz-bot.com.br"
+    : "https://gramont.digital"),
+  baseUrl: rootDeployment ? "/" : "/kozz-docs/",
 
   onBrokenLinks: "throw",
   onBrokenMarkdownLinks: "warn",
@@ -57,7 +60,19 @@ const config = {
             type: "docSidebar",
             sidebarId: "tutorialSidebar",
             position: "left",
-            label: "Docs",
+            label: "Referência",
+          },
+          {
+            type: "doc",
+            docId: "setup",
+            label: "Self-hosting",
+            position: "left",
+          },
+          {
+            type: "doc",
+            docId: "automate",
+            label: "Kozz Automate",
+            position: "left",
           },
           {
             href: "https://github.com/Kozz-Bot",
