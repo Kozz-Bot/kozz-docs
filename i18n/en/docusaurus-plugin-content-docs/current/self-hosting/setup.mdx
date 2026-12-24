@@ -5,9 +5,7 @@ slug: /setup/
 
 # Self-host Kozz with ZAPO
 
-This guide starts a gateway, connects a WhatsApp account through the ZAPO
-boundary, and registers a module that responds to `!ping`. It installs the
-**framework**, not the managed [Kozz Connect](../connect/index.mdx) service.
+Self-hosting means running your own ZAPO and `kozz-gw` instance. With Connect, Kozz runs both services. In either case, you choose where to run your Node.js modules. The sample `!ping` module checks the installation.
 
 Use Linux, Node.js 24 with npm, Git, OpenSSL, and `flock` (util-linux). If npm
 needs to compile native extensions, install Python 3 and build tools (on

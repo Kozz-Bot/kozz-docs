@@ -4,7 +4,7 @@ sidebar_position: 1
 
 # Command methods and their fallbacks
 
-On [Kozz Connect](../../connect/automate.mdx), `!ext-teste` calls `default` and `!ext-teste status` calls `status`. Use your handler to run application logic. The local gateway and outgoing WhatsApp messages below require self-hosting.
+On [Kozz Connect](../../connect/automate.mdx), `!ext-teste` calls `default` and `!ext-teste status` calls `status`. Use your handler to run application logic. To use the example on [Connect](../../connect/automate.mdx), keep the token in the environment, use the Connect address, omit `namespace` and prefix module names and references with `ext-`.
 
 If you omit the method name from the command string, the module will try to call a special method: `default`.
 

@@ -1,7 +1,6 @@
 # Encaminhamento de eventos
 
-Em self-hosting, módulos podem assinar eventos nomeados sem observar todas as
-mensagens do chat. O token do Connect não habilita assinaturas desse tipo.
+Módulos no Connect e em gateway próprio podem assinar eventos da ZAPO ou de outros módulos da instância.
 
 ## Origem, destino e nome
 
@@ -30,7 +29,7 @@ mostra os eventos da ZAPO e os helpers de grupo.
 
 ## Emitir de um módulo
 
-Em self-hosting, um módulo pode publicar pelo socket do SDK. No receptor, use
+Um módulo pode publicar pelo socket do SDK. No receptor, use
 `receiver.on('example_ready', 'provider', callback)` se o emissor se chama
 `provider`. Registre os dois módulos antes de publicar:
 
@@ -54,9 +53,7 @@ Este evento pertence à [referência histórica](../../Boundaries/Baileys.mdx).
 
 ## Eventos de chat do gateway
 
-Eventos encaminhados não são mensagens e não são o WebSocket do Automate.
-Consulte a [API do Automate](../../connect/automate.mdx#api) para os eventos
-expostos pelo serviço gerenciado.
+Para usar o exemplo no [Connect](../../connect/automate.mdx), mantenha o token no ambiente, use o endereço do Connect, remova `namespace` e acrescente `ext-` aos nomes dos módulos e às referências a eles.
 
 ## Origem curinga
 

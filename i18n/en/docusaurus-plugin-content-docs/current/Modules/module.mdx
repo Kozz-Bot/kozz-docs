@@ -6,8 +6,10 @@ sidebar_position: 6
 
 Use `createModule` to register a module and `createMethod` to define [commands](./Commands/commands.mdx). Choose the connection that matches your gateway.
 
-- **[Kozz Connect](../connect/automate.mdx)** — Run the external module with `KOZZ_MODULE_TOKEN`, the Connect address and a name starting with `ext-`. The token only allows your module to receive its own commands.
-- **[Self-hosting](../self-hosting/setup.mdx)** — Use your gateway address, namespace and registration credentials. You can also configure proxies, resources and replies.
+Self-hosting means running your own ZAPO and `kozz-gw` instance. With Connect, Kozz runs both services. In either case, you choose where to run your Node.js modules.
+
+- **[Kozz Connect](../connect/automate.mdx)** — Run the external module with `KOZZ_MODULE_TOKEN`, the Connect address and a name starting with `ext-`.
+- **[Self-hosting](../self-hosting/setup.mdx)** — Use your gateway address, namespace and registration credentials.
 
 For example, `!ext-teste status` on Connect and `!ping status` on your own server both call the [method](./Commands/Methods.mdx) named `status` on the selected module.
 

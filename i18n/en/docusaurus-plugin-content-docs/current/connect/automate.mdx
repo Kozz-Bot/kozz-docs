@@ -6,13 +6,9 @@ description: Receive a WhatsApp command in your application with an instance tok
 
 # Integrate Connect with kozz-module-maker
 
-The integration is optional. With [kozz-module-maker](../Modules/module.mdx),
-you register a command with `createModule` and handle it with `createMethod`.
-If you use a CRM or n8n instead, see the [Automate API reference](#api).
+The Kozz framework is the official way to build automations for Kozz Automate. Use [kozz-module-maker](../Modules/module.mdx) to connect your CRM, look up orders or confirm appointments. The module below receives `!ext-teste` and replies on WhatsApp.
 
-By the end of this guide, someone can send `!ext-teste` to your linked WhatsApp
-number and your program will log the event in the terminal. You run just the
-Node.js module. Connect hosts the gateway and maintains the WhatsApp session.
+Self-hosting means running your own ZAPO and `kozz-gw` instance. With Connect, Kozz runs both services. In either case, you choose where to run your Node.js modules.
 
 ## 1. Set up the project
 
@@ -26,7 +22,7 @@ cd kozz-connect
 git clone https://github.com/Kozz-Bot/kozz-types.git
 git -C kozz-types checkout a3e688d6900c6f3659c0748ac3e96a19fd4f5381
 git clone -b review/connect-module-token https://github.com/Kozz-Bot/kozz-module-maker.git
-git -C kozz-module-maker checkout adb716944e55ffc719d3062dcc054399ad093de1
+git -C kozz-module-maker checkout 3e24beff61c4cac4af513cd22e86b8299b9c72ac
 (cd kozz-types && npm ci && npm exec -- tsc && npm exec -- link-module-alias)
 (cd kozz-module-maker && npm ci && npm run build)
 mkdir app
@@ -56,8 +52,9 @@ const app = createModule({
   address: process.env.KOZZ_CONNECT_URL || 'https://gramont.digital',
   commands: {
     boundariesToHandle: ['*'],
-    methods: createMethod('default', () => {
+    methods: createMethod('default', requester => {
       console.log('!ext-teste received');
+      requester.reply('OK');
     }),
   },
 });
@@ -73,11 +70,7 @@ app.socket.on('disconnect', () => console.log('Disconnected'));
 node --env-file=modulo.env modulo.cjs
 ```
 
-Wait for **Ready: !ext-teste**. From a different phone, send exactly
-`!ext-teste` to the selected number. Look for **!ext-teste received** in the
-terminal. The example sends no WhatsApp reply and logs no conversation content.
-To call your own system, replace the `console.log` inside `createMethod` with
-your command handler.
+Wait for **Ready: !ext-teste** and send `!ext-teste` to the linked number from another phone. Check for **!ext-teste received** in the terminal and **OK** in the chat. The next example replaces the reply with console output.
 
 ## Adapt the module to your application
 
@@ -95,14 +88,13 @@ methods: {
 See [Creating modules](../Modules/module.mdx), [Commands](../Modules/Commands/commands.mdx)
 and [Default and fallback methods](../Modules/Commands/Methods.mdx).
 The [framework reference](../intro.mdx) covers both environments. On Connect, keep the
-address, token and `ext-` prefix from this guide. The module token only
-allows receiving the module's own commands.
+address, token and `ext-` prefix from this guide. Use this prefix for aliases too.
 
 ## Status, permissions and reconnection
 
 - `app.socket.connected` indicates a connection to the gateway. The `introduction_ack` event with `success: true` confirms registration. Check **WhatsApp** status under **Instâncias** (Instances) in the dashboard.
 - The gateway authenticates the token when connecting. The SDK sends `introduction` with the name and methods. Pick an available name such as `ext-orders` with the `ext-` prefix, lowercase letters, digits or hyphens.
-- Each token is scoped to the selected instance. Even with `['*']`, the module only receives its own commands. It cannot read history, monitor all messages or send replies. Registration does not publish commands in the Automate catalogue.
+- The token grants automation access to the selected number, including history and outgoing messages. Share it only with trusted services. External modules remain separate from the dashboard catalogue.
 - After a network interruption, the SDK attempts to reconnect up to five times. Wait for **Ready** again. If retries run out, check your network, token and instance before restarting. Commands missed during downtime are not replayed. Send a new command to repeat the test.
 - **Connection failed** indicates a connection or authentication error. Check that your file belongs to the instance and the token is still active. For **Registration refused**, check the name and stop any other process using it.
 
@@ -116,175 +108,18 @@ token). This disconnects modules using that token and blocks new registrations
 with it. Other tokens remain valid. Revoke exposed tokens immediately. If you
 lose the file, create another token and revoke the lost one.
 
-## Automate API reference {#api}
+## Check WhatsApp and observe messages
 
-For REST requests or a general event stream, use a separate Automate API key.
-You can skip this section if you only need the Node.js module above. Registering
-a module does not add it to the Automate command catalogue.
+After registration, query ZAPO. The name `kozz-zapo` identifies the connection for the number that issued the token.
 
-### Create an instance key {#1-gere-a-chave-da-instância}
-
-Sign in to the [Kozz dashboard](https://kozz-bot.com.br/wpp/conta/kozz-automate/),
-open **Kozz Automate**, select a number, and click **Gerar chave** (Generate key)
-under **Chave da instância** (Instance key). You need an active subscription.
-The key is shown once. Store it in your service's secret manager, not in a chat,
-URL, browser application, or log.
-
-The key only grants access to the instance that issued it. It does not sign you
-in to the dashboard, and it cannot target a different number using a parameter.
-**Gerar nova chave** (Generate new key) invalidates the old key;
-**Revogar chave** (Revoke key) removes access without replacing it. If a key
-leaks, revoke it and update the credentials for integrations that should regain
-access. WhatsApp must be linked and ready to operate on conversations.
-
-### Check the status and receive your first event {#2-consulte-o-estado-e-receba-um-evento}
-
-The API uses `https://gramont.digital/wpp/automate/v1`. The WebSocket uses
-`wss://gramont.digital/wpp/automate/v1/events`. Both require
-`Authorization: Bearer YOUR_KEY`, in the HTTP request or WebSocket handshake.
-Use a server-side client that can set the header during the upgrade; the
-browser's built-in `WebSocket` API cannot set it.
-
-<details>
-<summary>Example using REST and WebSocket directly</summary>
-
-On Linux with Bash and Node.js 24, create a test directory and supply the key
-without putting it in the terminal history:
-
-```bash
-mkdir kozz-automate-example
-cd kozz-automate-example
-npm install ws
-read -rs -p 'Kozz Automate key: ' KOZZ_AUTOMATE_KEY; printf '\n'
-export KOZZ_AUTOMATE_KEY
-```
-
-Save the example below and run `node first-event.cjs`. When it says the
-WebSocket is open, send a test message to your linked number from another phone.
-The program prints the status and stops after the first message. It does not
-send anything to WhatsApp or print conversation contents.
-
-```js title="first-event.cjs"
-const WebSocket = require('ws');
-const base = 'https://gramont.digital/wpp/automate/v1';
-
-async function main() {
-  const key = process.env.KOZZ_AUTOMATE_KEY;
-  if (!key) throw new Error('Set KOZZ_AUTOMATE_KEY before running.');
-  const headers = { Authorization: `Bearer ${key}` };
-  const res = await fetch(`${base}/status`, {
-    headers, redirect: 'error', signal: AbortSignal.timeout(20_000),
-  });
-  if (!res.ok) throw new Error(`The status request returned HTTP ${res.status}.`);
-  const { data: status } = await res.json();
-  console.log('WhatsApp status:', status);
-  if (!status.connected || !status.registered || !status.ready) {
-    throw new Error('Check WhatsApp pairing and status in the dashboard.');
-  }
-
-  const url = new URL(`${base}/events`);
-  url.protocol = 'wss:';
-  const socket = new WebSocket(url, { headers, handshakeTimeout: 20_000 });
-  await new Promise((resolve, reject) => {
-    let received = false;
-    const timer = setTimeout(() => {
-      reject(new Error('No message received within 90 seconds.'));
-      socket.terminate();
-    }, 90_000);
-    socket.on('message', raw => {
-      let frame;
-      try {
-        frame = JSON.parse(raw.toString());
-      } catch {
-        return;
-      }
-      if (frame?.event === 'connected') {
-        console.log('WebSocket open. Send a WhatsApp test message.');
-      }
-      if (frame?.event === 'chat_message_received' && !received) {
-        received = true;
-        console.log('First message event:', frame.event);
-        socket.close();
-      }
-    });
-    socket.on('error', () => {
-      clearTimeout(timer);
-      reject(new Error('WebSocket failed. Check access, status, and network connectivity.'));
-    });
-    socket.once('close', code => {
-      clearTimeout(timer);
-      if (received) resolve();
-      else reject(new Error(`WebSocket closed before a message arrived: ${code}.`));
-    });
-  });
-}
-
-main().catch(error => {
-  console.error(error.message);
-  process.exitCode = 1;
+```js
+app.socket.on('introduction_ack', async ({ success }) => {
+  if (!success) return;
+  const { response } = await app.ask.boundary('kozz-zapo', 'chat_status');
+  console.log(Boolean(response.connected && response.registered && !response.hasQr));
 });
 ```
 
-</details>
+Use a [proxy](../Modules/Proxies/Proxies.mdx) to observe a chat even without commands. Subscribe to [events](../Modules/EventForwarding/eventforwarding.mdx) for state changes. After a disconnect, query the [history available in ZAPO](../Boundaries/Resources.mdx) and compare message IDs with those already processed.
 
-Frames contain JSON in the format `{ event, data, timestamp }`. The `connected`
-frame lists events but does not guarantee the bridge is already forwarding them.
-If the first message does not arrive, send another and check the history before
-assuming WhatsApp did not receive it. When finished, run `unset KOZZ_AUTOMATE_KEY`.
-
-### Recover messages after disconnecting {#recupere-mensagens-após-desconectar}
-
-The WebSocket is **live**: it has no resume cursor, replay, or delivery
-guarantee. You may also miss messages while the connection opens or while the
-bridge reconnects to the gateway, even if your WebSocket stays open.
-
-1. Check `/status` and reconnect with increasing delays. `1008` can indicate
-   a revoked key or expired access: check the dashboard before retrying.
-   `1012` means the instance is unavailable or the destination changed;
-   `1013` means the client did not consume events in time. Limit retries
-   instead of opening parallel connections.
-2. While receiving new events, call `GET /chats?limit=30` for the available chat
-   IDs and fetch history for the chats your integration tracks.
-   `GET /chats/{chatId}/messages` returns `data` with up to 50 recent messages
-   (20 by default):
-
-   ```bash
-   read -r -p 'Chat ID returned by /chats: ' CHAT_ID
-   CHAT_PATH=$(node -p 'encodeURIComponent(process.argv[1])' "$CHAT_ID")
-   curl -fsS --max-time 20 \
-     -H "Authorization: Bearer $KOZZ_AUTOMATE_KEY" \
-     "https://gramont.digital/wpp/automate/v1/chats/$CHAT_PATH/messages?limit=50"
-   ```
-
-3. Compare the IDs stored by your application with `data.id` in a
-   `chat_message_received` event and `id` in a history item. Deduplicate using
-   the instance, chat, and message ID. For details and available media, call
-   `GET /chats/{chatId}/messages/{messageId}`.
-
-History only covers what is available on the instance. If the gap exceeds the
-recent message window, this endpoint may not be able to recover it. Message
-history does not recover presence, typing notifications, or receipts.
-
-### Retry requests without duplicating effects {#envie-requisições-sem-repetir-efeitos-por-engano}
-
-`POST /messages`, `POST /polls`, and `POST /commands/run` require JSON,
-`Content-Type: application/json`, and `Idempotency-Key`. Use a unique identifier
-for each operation and store it with the path and body. If the response is lost,
-retry **the same operation with the same key, path, and JSON** (keep field and
-item order). Do not generate a new key for a retry.
-
-| Result | What to do |
-| --- | --- |
-| `409 idempotency_pending` | Wait, then retry the same request with the same key. |
-| `409 idempotency_conflict` | The key already identifies another request. Check your saved path and body. |
-| `409 idempotency_uncertain` or `uncertain: true` | Do not retry automatically with a different key. Check the conversation, history, or destination to see whether it happened. |
-| `401` or `403` | Check the key, instance, and dashboard access before retrying. |
-| `429` | Reduce the request rate and wait before retrying. Reuse the same key when retrying a POST. |
-
-Confirmed results are kept for at least 24 hours after the first request.
-Retrying the POST after this period may repeat the operation. For text or polls,
-`submitted` means sent to WhatsApp for processing, not delivered to a recipient.
-For commands, `handled` means the handler ran, not that every effect completed.
-Use `GET /commands` to see the instance catalog. `POST /commands/run` only
-runs commands made available in that catalog: registering a module with the
-gateway does not publish its commands to Automate.
+Modules on the same instance can exchange [resources](../Modules/Resources/resources.mdx). The token grants no access to the admin panel, AI sessions or other numbers. Send media as base64, keeping each packet below 16 MiB.

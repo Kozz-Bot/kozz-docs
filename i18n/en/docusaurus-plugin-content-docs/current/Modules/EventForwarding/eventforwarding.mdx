@@ -4,8 +4,7 @@ sidebar_position: 5
 
 # Forwarding Events
 
-In self-hosting, modules can subscribe to named events without watching all
-chat messages. Connect module tokens cannot create these subscriptions.
+Modules on Connect and on your own gateway can subscribe to events from ZAPO or other modules on the same instance.
 
 ## Concepts
 
@@ -34,7 +33,7 @@ for ZAPO events and group helpers.
 
 ## Emitting From a Module
 
-In self-hosting, a module can publish through the SDK socket. On the receiver,
+A module can publish through the SDK socket. On the receiver,
 use `receiver.on('example_ready', 'provider', callback)` if the sender is named
 `provider`. Register both modules before publishing:
 
@@ -58,8 +57,7 @@ This event belongs to the [historical reference](../../Boundaries/Baileys.mdx).
 
 ## Gateway Chat Events
 
-Forwarded events are not messages and are not the Automate WebSocket. See the
-[Automate API](../../connect/automate.mdx#api) for events exposed by the managed service.
+To use the example on [Connect](../../connect/automate.mdx), keep the token in the environment, use the Connect address, omit `namespace` and prefix module names and references with `ext-`.
 
 ## Wildcard Sources
 

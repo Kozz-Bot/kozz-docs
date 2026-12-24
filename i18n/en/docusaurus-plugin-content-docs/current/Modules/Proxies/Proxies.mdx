@@ -5,7 +5,7 @@ sidebar_position: 3
 # Message Proxy
 
 A proxy observes incoming boundary messages, including messages that are not
-commands. Use it in self-hosting; a Connect module token cannot subscribe to chats.
+commands. To use the example on [Connect](../../connect/automate.mdx), keep the token in the environment, use the Connect address, omit `namespace` and prefix module names and references with `ext-`.
 
 ```js
 const { createModule } = require('../kozz-module-maker');

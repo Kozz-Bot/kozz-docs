@@ -4,6 +4,8 @@ O terceiro parâmetro de `createMethod` informa os nomes e tipos esperados. Se
 não houver um argumento obrigatório ou o tipo for inválido, o método não roda.
 Use este exemplo com o [gateway próprio](../../self-hosting/setup.mdx).
 
+Para usar o exemplo no [Connect](../../connect/automate.mdx), mantenha o token no ambiente, use o endereço do Connect, remova `namespace` e acrescente `ext-` aos nomes dos módulos e às referências a eles.
+
 ```typescript
 import { createMethod, createModule } from 'kozz-module-maker';
 

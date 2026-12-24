@@ -1,8 +1,7 @@
 # Proxy de mensagens
 
 Um proxy observa mensagens recebidas pela boundary, incluindo mensagens que
-não são comandos. Use-o em self-hosting; o token de módulo do Connect não
-permite assinar conversas.
+não são comandos. Para usar o exemplo no [Connect](../../connect/automate.mdx), mantenha o token no ambiente, use o endereço do Connect, remova `namespace` e acrescente `ext-` aos nomes dos módulos e às referências a eles.
 
 ```js
 const { createModule } = require('../kozz-module-maker');

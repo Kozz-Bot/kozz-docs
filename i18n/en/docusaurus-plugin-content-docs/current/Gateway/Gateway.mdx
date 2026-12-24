@@ -6,7 +6,7 @@ sidebar_position: 5
 
 `kozz-gw` connects modules and boundaries over Socket.IO. In self-hosting, the
 default port is `4521` (`GATEWAY_PORT`). Its HTTP API and panel use `3878`
-(`GATEWAY_PANEL_PORT`). The Automate API is a separate service.
+(`GATEWAY_PANEL_PORT`).
 
 ## Responsibilities
 
@@ -35,7 +35,7 @@ The module selects the method and validates the arguments. See
 
 ## Gateway Resources
 
-In self-hosting, call `app.ask.gateway(name)` after registration. The value
+Call `app.ask.gateway(name)` after registration. The value
 is in `response` and is scoped to the module's namespace.
 
 ### `all_boundaries`
@@ -72,7 +72,4 @@ Returns the proxy rules registered in the namespace, including their status.
 
 ## Authentication
 
-In [self-hosting](../self-hosting/setup.mdx), use your own gateway's registration
-credentials. In [Connect](../connect/automate.mdx), a module token can receive
-its own commands but cannot query these resources. The Automate REST/WebSocket
-key is separate. Registering a module does not publish commands to its catalog.
+On [Connect](../connect/automate.mdx), use the instance token. For [self-hosting](../self-hosting/setup.mdx), use your gateway credentials.
