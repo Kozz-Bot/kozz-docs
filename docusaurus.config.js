@@ -11,7 +11,7 @@ const config = {
   favicon: "img/favicon.ico",
 
   url: process.env.DOCUSAURUS_URL || "https://kozz-docs.vercel.app",
-  baseUrl: "/kozz-docs/",
+  baseUrl: process.env.VERCEL === "1" ? "/" : "/kozz-docs/",
 
   onBrokenLinks: "throw",
   onBrokenMarkdownLinks: "warn",
