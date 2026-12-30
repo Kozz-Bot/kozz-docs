@@ -1,0 +1,32 @@
+---
+sidebar_position: 3
+---
+
+# Libraries
+
+Use the packages from the [setup guide](../self-hosting/setup.mdx) together
+when self-hosting. For Connect, use the SDK revision in the
+[managed guide](../connect/automate.mdx), within that environment's permissions.
+
+## `kozz-module-maker`
+
+`createModule` registers a module and `createMethod` defines its commands.
+Start with [Basic Usage](../Modules/BasicUsage/BasicUsage.mdx). In both environments,
+modules can also [reply](../Modules/Commands/commands.mdx), register
+[resources](../Modules/Resources/resources.mdx), watch
+[proxies](../Modules/Proxies/Proxies.mdx), and render
+[TSX messages](../Modules/MessageTemplates/MessageTemplates.mdx).
+
+## `kozz-boundary-maker`
+
+Connects a chat platform to the gateway. Your code normalizes incoming messages
+and turns gateway actions into platform SDK calls. See
+[Creating Boundaries](../Boundaries/CreatingBoundaries.mdx). For WhatsApp, the
+active implementation is [ZAPO](../self-hosting/setup.mdx).
+
+## `kozz-types`
+
+Shared types. Use `MessageReceived` when emitting from a boundary,
+`MessageReceivedByGateway` for routed messages, `Command` for commands, and
+`ProxySource` for a proxy's source. Media uses `Media`; the platform controls
+which formats it supports. These types do not validate runtime data.

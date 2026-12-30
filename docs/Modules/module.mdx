@@ -1,19 +1,58 @@
----
-sidebar_position: 6
----
+# Criação de módulos
 
-# Creating your modules
+Use `createModule` para registrar o módulo e `createMethod` para definir [comandos](./Commands/commands.mdx). Escolha a configuração de acordo com o gateway.
 
-Let's start with a simple module:
+Self-hosting significa manter sua própria instância da ZAPO e do `kozz-gw`. No Connect, o Kozz mantém esses dois serviços. Nos dois casos, você escolhe onde executar os módulos Node.js.
 
-```typescript
-import { createModule } from "kozz-module-maker";
+- **[Kozz Connect](../connect/automate.mdx)** — Execute o módulo externo com `KOZZ_MODULE_TOKEN`, o endereço do Connect e um nome que comece com `ext-`.
+- **[Self-hosting](../self-hosting/setup.mdx)** — Use o endereço, o namespace e a credencial de registro do seu gateway.
 
-const myModule = createModule({
-  name: "ping",
-  // The defaut address of the gateway
-  address: "http://127.0.0.1:4521",
+Por exemplo, `!ext-teste status` no Connect e `!ping status` no seu servidor chamam o [método](./Commands/Methods.mdx) chamado `status` no módulo selecionado.
+
+[Teste os dois comandos](./BasicUsage/BasicUsage.mdx) com o mesmo código.
+
+## Exemplo de self-hosting com proxy de mensagens {#integrar-um-sistema-externo}
+
+Seu serviço pode rodar como um **módulo em outro processo**, sem modificar o
+bot. `kozz-module-maker` registra o módulo no gateway e recebe as mensagens;
+`kozz-types` fornece o contrato dos dados. O exemplo abaixo recebe mensagens
+da ZAPO de **um único chat de teste** e não envia respostas nem imprime conteúdo.
+
+Conclua primeiro o [guia de self-hosting](../self-hosting/setup.mdx). Salve o
+arquivo em `$HOME/kozz-local/kozz-local-bot`, ao lado de `ping.cjs`, para usar as
+bibliotecas compiladas e a credencial de registro já configuradas no guia.
+
+```js title="integracao.cjs"
+const { createModule } = require('../kozz-module-maker');
+
+const chatId = process.env.KOZZ_TEST_CHAT_ID?.trim();
+if (!chatId || chatId === '*') throw new Error('Set KOZZ_TEST_CHAT_ID to one test chat ID.');
+
+/** @type {import('../kozz-types').ProxySource} */
+const source = { boundary: 'kozz-zapo', chats: [chatId] };
+
+createModule({
+  name: 'integracao-teste',
+  namespace: 'local',
+  address: process.env.GATEWAY_URL || 'ws://127.0.0.1:4521',
+  proxy: {
+    source,
+    onMessage: ({ message }) => {
+      if (message.fromHostAccount) return;
+      console.log('Test message received:', message.messageType);
+    },
+  },
 });
 ```
 
-It should connect with the gateway with no problem. However it does nothing. How do we define behaviour to the module?
+No diretório do módulo, rode `KOZZ_TEST_CHAT_ID='ID_DO_CHAT' node integracao.cjs`.
+Substitua `ID_DO_CHAT` pelo identificador do chat de teste na ZAPO (o campo
+`chatId` da mensagem, não o nome da conversa). Envie uma mensagem nesse chat
+de outra conta e confirme a linha `Test message received:`. A mesma mensagem
+em outro chat não deve aparecer no módulo.
+
+Para integrar um CRM próprio, chame o cliente do CRM no `onMessage`. Para um
+comportamento disparado por `!comando`, use [`createMethod`](./Commands/Methods.mdx)
+em vez de observar todas as mensagens. Se o módulo rodar em outro host, use o
+endereço privado do gateway e o mesmo namespace da ZAPO; não exponha o gateway
+à internet para conectar a integração.

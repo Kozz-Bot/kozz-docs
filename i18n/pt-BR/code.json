@@ -1,0 +1,14 @@
+{
+  "theme.CodeBlock.wordWrapToggle": { "message": "Alternar quebra de linha" },
+  "theme.DocSidebarItem.toggleCollapsedCategoryAriaLabel": { "message": "Expandir ou recolher a categoria '{label}'" },
+  "theme.NavBar.navAriaLabel": { "message": "Menu principal" },
+  "theme.colorToggle.ariaLabel": { "message": "Alternar entre modo escuro e claro (atual: {mode})" },
+  "theme.colorToggle.ariaLabel.mode.dark": { "message": "modo escuro" },
+  "theme.colorToggle.ariaLabel.mode.light": { "message": "modo claro" },
+  "theme.docs.breadcrumbs.home": { "message": "Página inicial" },
+  "theme.docs.breadcrumbs.navAriaLabel": { "message": "Caminho da página" },
+  "theme.docs.sidebar.closeSidebarButtonAriaLabel": { "message": "Fechar menu de navegação" },
+  "theme.docs.sidebar.navAriaLabel": { "message": "Menu da documentação" },
+  "theme.docs.sidebar.toggleSidebarButtonAriaLabel": { "message": "Abrir ou fechar menu de navegação" },
+  "theme.navbar.mobileLanguageDropdown.label": { "message": "Idiomas" }
+}

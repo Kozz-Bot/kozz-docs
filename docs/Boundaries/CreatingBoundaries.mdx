@@ -1,128 +1,64 @@
----
-sidebar_position: 1
----
+# Criação de boundaries
 
-# Creating Boundaries
+Use `kozz-boundary-maker` para integrar uma plataforma ao seu gateway. Para
+WhatsApp, use a [ZAPO](../self-hosting/setup.mdx), sem escrever uma boundary nova.
 
-Use `kozz-boundary-maker` to create a boundary service.
+## Opções de criação
 
 ```ts
 import createBoundary from 'kozz-boundary-maker';
 
 const boundary = createBoundary({
-  url: process.env.GATEWAY_URL ?? 'ws://localhost:4521',
-  socketPath: process.env.SOCKET_PATH,
-  chatPlatform: 'MyPlatform',
-  name: process.env.BOUNDARY_NAME ?? 'my-boundary',
+  url: process.env.GATEWAY_URL || 'ws://127.0.0.1:4521',
+  socketPath: '/socket.io/',
+  chatPlatform: 'other',
+  name: 'example-platform',
+  namespace: 'local',
 });
-```
-
-## Init Options
-
-```ts
-type InitOptions = {
-  url: string;
-  socketPath?: string;
-  chatPlatform: Platform;
-  name: string;
-  inlineCommandMap?: Partial<InlineCommandMap>;
-};
 ```
 
 ### `url`
 
-Gateway Socket.io URL.
-
-```ts
-url: 'ws://localhost:4521'
-```
+Endereço Socket.IO do gateway próprio.
 
 ### `socketPath`
 
-Optional custom Socket.io path. Use this when the gateway is served behind a reverse proxy or mounted on a custom path.
-
-```ts
-socketPath: '/socket.io/'
-```
+Caminho Socket.IO (padrão `/socket.io/`). Deve corresponder à rota do gateway
+ou do proxy reverso.
 
 ### `chatPlatform`
 
-Platform identifier used in the boundary introduction payload. The current WhatsApp boundary uses:
-
-```ts
-chatPlatform: 'Baileys'
-```
+Use `other` para uma plataforma própria. A ZAPO anuncia `Baileys` como rótulo
+de compatibilidade do protocolo; isso não significa que execute `kozz-baileys`.
 
 ### `name`
 
-Stable boundary name. Modules use this name when they send messages or ask boundary resources.
-
-```ts
-name: 'kozz-baileys'
-```
-
-Keep the name stable across restarts. If it changes, modules configured to talk to the previous name will stop finding the boundary.
+Nome registrado, usado em recursos, eventos e proxies. O `namespace` separa
+conjuntos de serviços: configure o mesmo valor no módulo e na boundary.
 
 ### `inlineCommandMap`
 
-Optional map of inline commands supported by outbound messages. Inline commands are parsed by `kozz-boundary-maker` before a boundary sends text through the platform SDK.
+Mapa opcional de comandos inline consumidos antes de entregar texto ao SDK.
+Use o texto e os metadados do callback, conforme [Ações do gateway](./GatewayActions.mdx).
 
-## Authentication
+## Autenticação
 
-On connection, the boundary sends an `introduction` payload signed with `keys/privatekey.pem`.
+Use as credenciais de registro do [gateway próprio](../self-hosting/setup.mdx#2-configure-as-chaves-e-suba-o-gateway).
+O token de módulo do Connect não registra boundaries.
 
-The gateway verifies it with `keys/publickey.pem`.
+## Envio de mensagens recebidas ao gateway
 
-The boundary project must contain:
+No callback do SDK da plataforma, normalize a mensagem para `MessageReceived`
+de `kozz-types` e passe-a a `boundary.emitMessage(message)`. Preencha `chatId`
+com o ID da conversa, `from` com o remetente, `body` com o texto e `id` com o
+identificador da plataforma. Preserve contatos marcados, citações e mídia
+quando existirem. Use o tipo importado para os demais campos do contrato.
 
-```text
-keys/privatekey.pem
-```
+O gateway acrescenta `boundaryId` e `namespace` ao entregar
+`MessageReceivedByGateway` ao módulo. Registre também os callbacks de
+[saída](./GatewayActions.mdx) para transformar respostas em ações da plataforma.
 
-See the setup page for key generation.
+## Eventos de grupo
 
-## Emitting Messages to the Gateway
-
-A boundary emits incoming chat messages with:
-
-```ts
-boundary.emitMessage(messagePayload);
-```
-
-The payload should be normalized into Kozz's `MessageReceived` shape.
-
-```ts
-{
-  id: string;
-  body: string;
-  santizedBody: string;
-  from: string;
-  to: string;
-  chatId: string;
-  boundaryName: string;
-  contact: ContactPayload;
-  messageType: 'TEXT' | 'IMAGE' | 'VIDEO' | 'AUDIO' | 'STICKER';
-  quotedMessage?: MessageReceived;
-  media?: Media;
-  taggedContacts: ContactPayload[];
-  timestamp: number;
-}
-```
-
-The gateway receives this message, runs proxies and then attempts command parsing.
-
-## Group Events
-
-Boundaries can emit common group events:
-
-```ts
-boundary.emitUserJoinedGroup(payload);
-boundary.emitUserLeftGroup(payload);
-```
-
-These are forwarded as:
-
-- `user_joined_group`
-- `user_left_group`
-
-Modules can listen to them with event forwarding.
+Use `emitUserJoinedGroup` e `emitUserLeftGroup` ao receber entradas e saídas no
+SDK. Veja [Eventos encaminháveis](./ForwardableEvents.mdx).

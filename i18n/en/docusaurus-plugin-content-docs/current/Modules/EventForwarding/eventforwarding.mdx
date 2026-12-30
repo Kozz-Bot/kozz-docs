@@ -1,0 +1,79 @@
+---
+sidebar_position: 5
+---
+
+# Forwarding Events
+
+Modules on Connect and on your own gateway can subscribe to events from ZAPO or other modules on the same instance.
+
+## Concepts
+
+The source is the boundary's or module's registered name. The module that
+calls `on` is the destination. Use the same event name and namespace on both ends.
+
+## Listening From a Module
+
+Add the subscription to your module from the [self-hosting guide](../../self-hosting/setup.mdx),
+where `app` is the value returned by `createModule`:
+
+```ts
+const subscription = app.on('chat_ready', 'kozz-zapo', () => {
+  console.log('WhatsApp ready');
+});
+```
+
+`subscription.revoke()` removes the local callback. Avoid subscribing to
+the same event name from multiple sources in a module: the SDK groups callbacks by name.
+
+## Emitting From a Boundary
+
+`boundary.emitForwardableEvent('example_ready', { ready: true })` publishes a
+custom event. See the [boundary events reference](../../Boundaries/ForwardableEvents.mdx)
+for ZAPO events and group helpers.
+
+## Emitting From a Module
+
+A module can publish through the SDK socket. On the receiver,
+use `receiver.on('example_ready', 'provider', callback)` if the sender is named
+`provider`. Register both modules before publishing:
+
+```ts
+provider.socket.emit('forward_event', {
+  eventName: 'example_ready',
+  payload: { ready: true },
+});
+```
+
+## Historical Baileys Events
+
+### `kozz-iwac`
+
+Baileys used this event for connection changes. In ZAPO, query `chat_status`
+for current state or listen for `chat_ready` to detect readiness.
+
+### `chat_order_move_to_top`
+
+This event belongs to the [historical reference](../../Boundaries/Baileys.mdx).
+
+## Gateway Chat Events
+
+To use the example on [Connect](../../connect/automate.mdx), keep the token in the environment, use the Connect address, omit `namespace` and prefix module names and references with `ext-`.
+
+## Wildcard Sources
+
+Use the exact source name. `'*'` is not a subscription to all boundaries.
+
+## Reconnect Behavior
+
+The SDK resends subscriptions on reconnect, but missed events are not replayed.
+Query a status resource after registration rather than relying on an event
+that may have happened before subscribing.
+
+## Event Forwarding vs Message Proxy
+
+Use an event for a change in state, a [proxy](../Proxies/Proxies.mdx) to watch
+messages, and a [resource](../Resources/resources.mdx) to fetch data.
+
+## Current Limitations
+
+The gateway does not validate the event payload schema. Do not log sensitive payloads.

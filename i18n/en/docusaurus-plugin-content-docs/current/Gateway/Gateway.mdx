@@ -1,0 +1,75 @@
+---
+sidebar_position: 5
+---
+
+# Gateway
+
+`kozz-gw` connects modules and boundaries over Socket.IO. In self-hosting, the
+default port is `4521` (`GATEWAY_PORT`). Its HTTP API and panel use `3878`
+(`GATEWAY_PANEL_PORT`).
+
+## Responsibilities
+
+- Authenticate services and scope routing to their registered namespace.
+- Parse commands, resolve aliases, and route execution to modules.
+- Forward outgoing actions, proxies, resource requests, and events.
+
+## Message Flow
+
+A boundary such as ZAPO normalizes the message. The gateway adds source
+metadata and forwards the message to proxies before trying to parse a command.
+For `!weather today --city Sao Paulo`, some of the parsed fields are:
+
+```json
+{
+  "module": "weather",
+  "method": "today",
+  "query": "today",
+  "immediateArg": null,
+  "namedArgs": { "city": "Sao Paulo" }
+}
+```
+
+The module selects the method and validates the arguments. See
+[Command syntax](../Modules/Commands/parsing.mdx) and [Method selection](../Modules/Commands/Methods.mdx).
+
+## Gateway Resources
+
+Call `app.ask.gateway(name)` after registration. The value
+is in `response` and is scoped to the module's namespace.
+
+### `all_boundaries`
+
+Lists connected boundaries. Example response with ZAPO:
+
+```json
+{
+  "response": [
+    {
+      "id": "example-boundary-id",
+      "boundary": {
+        "name": "kozz-zapo",
+        "platform": "Baileys",
+        "OS": "linux",
+        "listeners": []
+      }
+    }
+  ]
+}
+```
+
+`platform: "Baileys"` is a protocol compatibility label. The active boundary
+in this example is named `kozz-zapo`.
+
+### `all_modules`
+
+Lists connected modules. Each item has `name` and `handler`, which contains
+`id`, `role`, `methods`, and `listeners`. This list is not the Automate catalog.
+
+### `all_proxies`
+
+Returns the proxy rules registered in the namespace, including their status.
+
+## Authentication
+
+On [Connect](../connect/automate.mdx), use the instance token. For [self-hosting](../self-hosting/setup.mdx), use your gateway credentials.

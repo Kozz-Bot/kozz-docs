@@ -1,141 +1,75 @@
----
-sidebar_position: 3
----
+# Recursos da boundary
 
-# Boundary Resources
+## Registrar recursos
 
-Boundaries can expose platform-specific data as resources.
-
-Modules ask these resources through the gateway:
+Ao [criar uma boundary](./CreatingBoundaries.mdx), registre getters com
+`onAskResource`. O getter pode ser síncrono ou assíncrono. Devolva dados
+serializáveis; para entrada inválida, defina um retorno de erro no contrato.
 
 ```ts
-const { response } = await requester.ask.boundary(
-  'kozz-baileys',
-  'chat_status'
-);
-```
-
-## Registering Resources
-
-Use `onAskResource` inside the boundary:
-
-```ts
-boundary.onAskResource('chat_status', () => ({
-  ready: true,
-}));
-```
-
-Resource getters receive the request data:
-
-```ts
-boundary.onAskResource('contact_profile_pic', async ({ id }) => {
-  return platform.getProfilePictureUrl(id);
+boundary.onAskResource('double', ({ value }: { value?: unknown } = {}) => {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? { result: value * 2 }
+    : { error: 'Expected a finite number' };
 });
 ```
 
-Getters can return values directly or return promises.
-
-## Asking Boundary Resources
-
-From a command handler:
+## Consultar um recurso
 
 ```ts
-const { response } = await requester.ask.boundary(
-  requester.message.boundaryName,
-  'contact_profile_pic',
-  {
-    id: requester.message.contact.id,
-  }
-);
+const { response } = await app.ask.boundary('example-platform', 'double', { value: 10 });
 ```
 
-From a module instance:
+O destino é o nome registrado ou o ID da boundary no mesmo namespace. Em
+comandos, prefira `requester.message.boundaryId`. Veja [Recursos](../Modules/Resources/resources.mdx).
+
+## Nomes
+
+O nome é literal: registre e consulte a mesma string. O gateway não descobre
+automaticamente o schema da consulta e cada boundary oferece seu próprio conjunto.
+
+## Recursos da ZAPO {#recursos-da-zapo}
+
+| Recurso | Entrada | Resultado |
+| --- | --- | --- |
+| `chat_status` | Sem argumentos | `ready`, `connected`, `registered` e `hasQr`, além de `qr` quando disponível. Não divulgue o QR. |
+| `chat_details` | `{ chatId }` | Informações do grupo ou contato. |
+| `recent_chat_messages` | `{ chatId, limit?, excludeMessageId? }` | Resumos de mensagens recentes no cache, sem baixar mídia. |
+| `chat_history_page` | `{ chatId, limit, before? }` | `{ messages, nextCursor, partial }` no histórico local, da mais nova para a mais antiga. |
+| `lid_from_jid` / `jid_from_lid` | `{ jid }` / `{ lid }` | `{ id, lid }` / `{ id, jid }`, quando o vínculo é conhecido. |
+
+Para paginar, use um `limit` inteiro entre 1 e 30 e omita `before` na primeira
+consulta. Se houver `nextCursor`, passe-o como `before` na próxima página do
+**mesmo chat**. `nextCursor: null` indica o fim do histórico local. `partial`
+indica texto truncado ou mensagem indisponível nesta página; não informa se o
+histórico do WhatsApp está completo. Não deduza JIDs de telefone a partir de LIDs.
+
+Dentro de um método, este exemplo consulta até duas páginas sem reenviar o
+histórico ao chat:
 
 ```ts
-const { response } = await module.ask.boundary(
-  'kozz-baileys',
-  'chat_status'
+const { boundaryId, chatId } = requester.message;
+const args = { chatId, limit: 10 };
+const { response: firstPage } = await requester.ask.boundary(
+  boundaryId, 'chat_history_page', args
 );
+const secondPage = firstPage.nextCursor === null
+  ? null
+  : (await requester.ask.boundary(boundaryId, 'chat_history_page', {
+      ...args, before: firstPage.nextCursor,
+    })).response;
 ```
 
-## Resource Naming
+Trate rejeições da consulta, por exemplo se o cursor deixar de existir no cache.
 
-Use short snake_case names:
+## Privacidade e escopo
 
-```text
-chat_status
-contact_info
-group_chat_info
-recent_chat_messages
-```
+Use estes recursos apenas em módulos de confiança. No Connect, o token limita as consultas à instância selecionada. Solicite apenas os dados necessários e proteja o histórico.
 
-Avoid names that include platform implementation details unless the resource truly is platform-specific.
+## Referência histórica de `kozz-baileys`
 
-## Privacy and Scope
+Consulte [a referência legada](./Baileys.mdx#recursos) ao manter código antigo.
 
-Boundary resources often expose sensitive platform state. Keep resource arguments scoped to the current message when possible.
+### Mapeamento de LID
 
-For chat history, derive the chat from the current command:
-
-```ts
-const { response } = await requester.ask.boundary(
-  requester.message.boundaryName,
-  'recent_chat_messages',
-  {
-    chatId: requester.message.to,
-    limit: 200,
-    excludeMessageId: requester.message.id,
-  }
-);
-```
-
-Do not accept arbitrary chat IDs from user input, external APIs or LLM tool calls unless the module explicitly implements an authorization layer.
-
-## `kozz-baileys` Resources
-
-The current WhatsApp boundary exposes:
-
-- `contact_profile_pic`
-- `group_chat_info`
-- `group_admin_list`
-- `unread_count`
-- `chat_details`
-- `contact_info`
-- `lid_from_jid`
-- `jid_from_lid`
-- `chat_order`
-- `chat_status`
-- `all_groups`
-- `all_private_chats`
-- `recent_chat_messages`
-
-These resources are backed by WhatsApp APIs and the local Realm store maintained by the boundary.
-
-### LID Mapping Resources
-
-WhatsApp may use both phone-number JIDs and LID JIDs for the same contact.
-`kozz-baileys` persists known mappings and exposes both lookup directions:
-
-```ts
-const { response } = await requester.ask.boundary(
-  requester.message.boundaryName,
-  'lid_from_jid',
-  {
-    id: '5511999999999@s.whatsapp.net',
-  }
-);
-```
-
-`lid_from_jid` returns `{ id, lid }`, where `lid` is `string | null`.
-
-```ts
-const { response } = await requester.ask.boundary(
-  requester.message.boundaryName,
-  'jid_from_lid',
-  {
-    id: '123456789@lid',
-  }
-);
-```
-
-`jid_from_lid` returns `{ id, jid }`, where `jid` is `string | null`.
+Para código novo, use `lid_from_jid` e `jid_from_lid` da ZAPO, conforme a tabela.

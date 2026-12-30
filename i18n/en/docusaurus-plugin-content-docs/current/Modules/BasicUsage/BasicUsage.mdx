@@ -1,0 +1,23 @@
+---
+sidebar_position: 1
+---
+
+# Basic Usage
+
+Start with the module from [Kozz Connect](../../connect/automate.mdx) or [self-hosting](../../self-hosting/setup.mdx). Keep its connection settings and replace only `commands.methods` with the property below. Both modules use `createMethod` from `kozz-module-maker`.
+
+```js
+methods: {
+  ...createMethod('default', () => console.log('default received')),
+  ...createMethod('status', () => console.log('status received')),
+},
+```
+
+Restart the module and send a command to the linked WhatsApp number. Check the terminal for the result.
+
+| Connect | Self-hosting | Terminal |
+| --- | --- | --- |
+| `!ext-teste` | `!ping` | `default received` |
+| `!ext-teste status` | `!ping status` | `status received` |
+
+This example only logs the selected [method](../Commands/Methods.mdx). It replaces the local ping reply.

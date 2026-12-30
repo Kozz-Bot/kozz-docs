@@ -1,0 +1,80 @@
+---
+sidebar_position: 3
+---
+
+# Boundary Resources
+
+## Registering Resources
+
+When [creating a boundary](./CreatingBoundaries.mdx), register getters with
+`onAskResource`. Getters can be synchronous or asynchronous. Return serializable
+data, and define an error result in the contract for invalid input.
+
+```ts
+boundary.onAskResource('double', ({ value }: { value?: unknown } = {}) => {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? { result: value * 2 }
+    : { error: 'Expected a finite number' };
+});
+```
+
+## Asking Boundary Resources
+
+```ts
+const { response } = await app.ask.boundary('example-platform', 'double', { value: 10 });
+```
+
+The destination is the registered boundary name or ID in the same namespace.
+Inside a command, prefer `requester.message.boundaryId`. See [Resources](../Modules/Resources/resources.mdx).
+
+## Resource Naming
+
+Names are literal: register and query the same string. The gateway does not
+discover the request schema, and each boundary offers its own set of resources.
+
+## ZAPO resources {#recursos-da-zapo}
+
+| Resource | Input | Result |
+| --- | --- | --- |
+| `chat_status` | No arguments | `ready`, `connected`, `registered`, and `hasQr`, plus `qr` when available. Do not share the QR code. |
+| `chat_details` | `{ chatId }` | Group or contact details. |
+| `recent_chat_messages` | `{ chatId, limit?, excludeMessageId? }` | Summaries of recently cached messages, without downloading media. |
+| `chat_history_page` | `{ chatId, limit, before? }` | `{ messages, nextCursor, partial }` from local history, newest first. |
+| `lid_from_jid` / `jid_from_lid` | `{ jid }` / `{ lid }` | `{ id, lid }` / `{ id, jid }` when the mapping is known. |
+
+For pagination, use an integer `limit` from 1 to 30 and omit `before` on the first
+request. If there is a `nextCursor`, pass it as `before` on the next page for
+the **same chat**. `nextCursor: null` marks the end of local history. `partial`
+means a message is unavailable or its text was truncated on this page; it says
+nothing about whether the WhatsApp history is complete.
+Do not infer a phone JID from the digits in a LID.
+
+Inside a method, this example fetches up to two pages without posting the
+history back to the chat:
+
+```ts
+const { boundaryId, chatId } = requester.message;
+const args = { chatId, limit: 10 };
+const { response: firstPage } = await requester.ask.boundary(
+  boundaryId, 'chat_history_page', args
+);
+const secondPage = firstPage.nextCursor === null
+  ? null
+  : (await requester.ask.boundary(boundaryId, 'chat_history_page', {
+      ...args, before: firstPage.nextCursor,
+    })).response;
+```
+
+Handle rejected requests, for example if the cursor is no longer in the cache.
+
+## Privacy and Scope
+
+Use these resources only in trusted modules. On Connect, the token scopes queries to the selected instance. Request only the data you need and protect chat history.
+
+## Historical `kozz-baileys` Resources
+
+See the [legacy reference](./Baileys.mdx) when maintaining older code.
+
+### LID Mapping Resources
+
+For new code, use ZAPO's `lid_from_jid` and `jid_from_lid` as shown in the table.

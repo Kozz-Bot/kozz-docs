@@ -1,0 +1,67 @@
+---
+sidebar_position: 1
+---
+
+# Creating Boundaries
+
+Use `kozz-boundary-maker` to integrate a platform with your own gateway. For
+WhatsApp, use [ZAPO](../self-hosting/setup.mdx) instead of writing a new boundary.
+
+## Init Options
+
+```ts
+import createBoundary from 'kozz-boundary-maker';
+
+const boundary = createBoundary({
+  url: process.env.GATEWAY_URL || 'ws://127.0.0.1:4521',
+  socketPath: '/socket.io/',
+  chatPlatform: 'other',
+  name: 'example-platform',
+  namespace: 'local',
+});
+```
+
+### `url`
+
+The Socket.IO address of your own gateway.
+
+### `socketPath`
+
+The Socket.IO path (default `/socket.io/`). It must match the gateway or reverse proxy route.
+
+### `chatPlatform`
+
+Use `other` for a custom platform. ZAPO announces `Baileys` as a protocol
+compatibility label; this does not mean it runs `kozz-baileys`.
+
+### `name`
+
+The registered name used by resources, events, and proxies. `namespace` keeps
+sets of services separate; use the same value on the boundary and module.
+
+### `inlineCommandMap`
+
+An optional map of inline commands consumed before text reaches the platform SDK.
+Use the text and metadata passed to the callback; see [Gateway Actions](./GatewayActions.mdx).
+
+## Authentication
+
+Use the registration credentials for your [own gateway](../self-hosting/setup.mdx#2-configure-as-chaves-e-suba-o-gateway).
+A Connect module token cannot register boundaries.
+
+## Emitting Messages to the Gateway
+
+In the platform SDK's callback, normalize its message to `MessageReceived`
+from `kozz-types`, then pass it to `boundary.emitMessage(message)`. Set `chatId`
+to the conversation ID, `from` to the sender, `body` to the text, and `id` to
+the platform's message ID. Preserve mentions, quotes, and media when available.
+Use the imported type for the remaining fields in the contract.
+
+The gateway adds `boundaryId` and `namespace` when it delivers
+`MessageReceivedByGateway` to the module. Register [outgoing callbacks](./GatewayActions.mdx)
+as well, to turn replies into platform actions.
+
+## Group Events
+
+Call `emitUserJoinedGroup` and `emitUserLeftGroup` for join and leave notifications
+from the platform SDK. See [Forwardable Events](./ForwardableEvents.mdx).

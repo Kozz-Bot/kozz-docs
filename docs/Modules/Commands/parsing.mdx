@@ -1,44 +1,28 @@
----
-sidebar_position: 1
----
+import CommandPlayground from "@site/src/components/CommandPlayground";
 
-import { Color } from "@site/src/components/ColorText";
+# Sintaxe de comandos
 
-# Command parsing
+Comece com `!` ou `/`, seguido do nome do módulo. Escolha um exemplo e mude
+uma parte por vez para ver como o gateway separa o comando, antes de procurar
+o módulo ou executar o método.
 
-Here is the crude structure of a command
+<CommandPlayground />
 
----
+## Como ler o resultado {#como-ler-o-resultado}
 
-<Color color="blue">!module</Color> <Color color="green">method</Color> <Color color="purple">
-  immediateArg
-</Color> <Color color="brown">--argName1 argValue1</Color> <Color color="orange">
-  --argName2 argValue2
-</Color> ...
+- **`module`**: o nome logo depois de `!` ou `/`, como `agenda`.
+- **`method`**: normalmente a palavra seguinte, como `criar`. Se você não
+  indicar um método, o parser usa `default`.
+- **`immediateArg`**: texto livre depois do método e antes das opções. Para
+  passar texto ao método padrão, escreva `default` antes dele. Sem texto,
+  o campo é `null`.
+- **`namedArgs`**: opções no formato `--nome valor`. Use `--sala Sala Azul`
+  sem aspas: o valor pode conter espaços e vai até a próxima opção. Aspas
+  viram parte do valor. `--sala=Azul` é lido como o nome inteiro da opção,
+  não como `sala` com valor `Azul`. Sem opções, o campo é `null`.
+- **`query`**: junta o método e o texto livre, mas não inclui `default`
+  nem as opções. Se não restar texto, o resultado é `""`.
 
----
-
-The commands are parsed according to the following rules:
-
-- Starts with `!` or `/` (easyly reconfigurable)
-- First word is the module
-- Second word is the method
-- Consider the rest as Immediate Argument until reach a named argument
-- Method + Immediate Argument is equal to Query
-- Named arguments are parsed as `--name value`
-  - Try to parse the value as boolean or number. If not, use it as strings.
-    - Example: `--arg 20` turns into the number `20`, `--arg true` turns into the boolean `true`
-  - If the name is provided without a value, it considers the value to be `true`
-    - Example: `!test --foo` => the arg `foo` has value of `true`
-  - There may be any amount of named args.
-
-The table below can help you to understand how the args are parsed
-
-| Command                                 | Module                           | Method                               | Immediate Arg    | Query             | ArgName | Arg Value  |
-| --------------------------------------- | -------------------------------- | ------------------------------------ | ---------------- | -----             | ------- | ---------- |
-| !test                                   | <Color color="blue">test</Color> | <Color color="green">default</Color> | null             | null              | null    | null       |
-| !test 20                                | <Color color="blue">test</Color> | <Color color="green">20</Color>      | null             | 20                | null    | null       |
-| !test --hasArgs                         | <Color color="blue">test</Color> | <Color color="green">default</Color> | null             | null              | hasArgs | true       |
-| !test foo --amount 30                   | <Color color="blue">test</Color> | <Color color="green">foo</Color>     | null             | foo               | amount  | 30         |
-| !test foo --name John Doe               | <Color color="blue">test</Color> | <Color color="green">foo</Color>     | null             | foo               | name    | "John Doe" |
-| !test foo search the web--name John Doe | <Color color="blue">test</Color> | <Color color="green">foo</Color>     | "search the web" | foo search the web| name    | "John Doe" |
+O simulador só separa o texto. Ele não resolve aliases nem verifica se um
+método existe ou aceita os valores. Veja [métodos padrão e fallback](./Methods.mdx)
+e [validação de argumentos](./arguments.mdx) para entender o que acontece depois.

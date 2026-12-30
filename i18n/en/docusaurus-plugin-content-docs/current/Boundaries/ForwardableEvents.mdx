@@ -1,0 +1,46 @@
+---
+sidebar_position: 4
+---
+
+# Forwardable Events
+
+Boundaries can publish named events without sending a chat message.
+
+## Emitting Events
+
+For a custom boundary, publish an event with an explicit name and payload:
+
+```ts
+boundary.emitForwardableEvent('example_ready', { ready: true });
+```
+
+The gateway forwards the event to subscriptions that match the name and source.
+
+## Group Helpers
+
+`emitUserJoinedGroup(payload)` publishes `user_joined_group`, and
+`emitUserLeftGroup(payload)` publishes `user_left_group`. Use
+`ForwardableUserJoinedGroup` and `ForwardableUserLeftGroup` from `kozz-types`.
+
+## Listening From Modules
+
+```ts
+app.on('chat_ready', 'kozz-zapo', () => {
+  console.log('WhatsApp ready');
+});
+```
+
+In ZAPO, `chat_ready` has no payload. The session is ready when it is connected
+and registered with no pending QR. Query `chat_status` for current state, even
+if the event happened before you subscribed. `chat_connection` carries state
+changes and can include pairing data: do not log its payload.
+
+## Historical `kozz-baileys` Events
+
+For `kozz-iwac` and `chat_order_move_to_top`, see [Baileys](./Baileys.mdx).
+
+## Event Payloads
+
+Validate data at the receiver. The gateway does not enforce an event schema.
+See [Forwarding Events](../Modules/EventForwarding/eventforwarding.mdx) for
+subscription and reconnection details.
